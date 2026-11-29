@@ -1,12 +1,16 @@
 .vector source;
 
-float plat_num;
 vector lastmin;
 vector lastmax;
 
 float() PlatProject =
 {
-	self.origin = self.source + self.velocity * (time - self.starttime);
+	self.origin = self.origin + self.velocity * (time - self.starttime);
+
+	makevectors(self.angles);
+	drawline3d (2, self.origin, self.origin + v_forward * 256, '1 0 0', 1);
+	drawline3d (2, self.origin, self.origin + v_right * 256, '0 1 0', 1);
+	drawline3d (2, self.origin, self.origin + v_up * 256, '0 0 1', 1);
 
 	addentity(self);
 	return PREDRAW_NEXT;
@@ -14,65 +18,54 @@ float() PlatProject =
 
 nonstatic void(float isnew) ParsePlatClass =
 {
-	local float flags;
+	local float ent;
+	local float fl;
 
-	flags = readlong();
+	fl = readlong();
 
-	self.starttime = time;
-
-	if (flags & SENDFLAG_ORIGIN)
+	if (fl & SENDFLAG_ORIGIN)
 	{
-		self.source_x = readcoord();
-		self.source_y = readcoord();
-		self.source_z = readcoord();
+		self.origin_x = readcoord();
+		self.origin_y = readcoord();
+		self.origin_z = readcoord();
 	}
-	if (flags & SENDFLAG_ANGLES)
+	if (fl & SENDFLAG_ANGLES)
 	{
-		self.angles_x = readshort()*(360/256);	//not really needed for ourselves, but useful when its showing a different player.
-		self.angles_y = readshort()*(360/256);
-		self.angles_z = readshort()*(360/256);
+		self.angles_x = (readshort()*360)/256;
+		self.angles_y = (readshort()*360)/256;
+		self.angles_z = (readshort()*360)/256;
 	}
-	if (flags & SENDFLAG_VELOCITY)
+	if (fl & SENDFLAG_VELOCITY)
 	{
 		self.velocity_x = readcoord();
 		self.velocity_y = readcoord();
 		self.velocity_z = readcoord();
 	}
-	if (flags & SENDFLAG_AVELOCITY)
+	if (fl & SENDFLAG_AVELOCITY)
 	{
 		self.avelocity_x = readcoord();
 		self.avelocity_y = readcoord();
 		self.avelocity_z = readcoord();
 	}
 
-	if (flags & SENDFLAG_MODEL)
+	if (fl & SENDFLAG_MODEL)
 	{
 		setmodel (self, readstring());
 	}
-	if (flags & SENDFLAG_MODELINDEX)
+	if (fl & SENDFLAG_MODELINDEX)
 	{
 		setmodelindex (self, readlong());
 	}
 
-	if (flags & SENDFLAG_MINS)
-	{
-		lastmin_x = readcoord();
-		lastmin_y = readcoord();
-		lastmin_z = readcoord();
-	}
-	if (flags & SENDFLAG_MAXS)
-	{
-		lastmax_x = readcoord();
-		lastmax_y = readcoord();
-		lastmax_z = readcoord();
-	}
-
-	if (flags & (SENDFLAG_MINS | SENDFLAG_MAXS))
+	if (fl & (SENDFLAG_MINS | SENDFLAG_MAXS))
 	{
 		setsize (self, lastmin, lastmax);
 	}
 
-	plat_num = readentitynum();
+	ent = readentitynum ();
+	self.owner = findentity (world, entnum, ent);
+
+	self.drawmask = MASK_NORMAL;	//general view.
 	self.predraw = PlatProject;
 };
 

@@ -672,6 +672,8 @@ void() misc_noisemaker =
 	self.think = noise_think;
 };*/
 
+#ifdef TEMPORALCORTEX
+
 entity touched_entity;
 
 void() pushable_think =
@@ -784,3 +786,41 @@ void() misc_model =
 	setsize (self, self.mins, self.maxs);
 	setorigin (self, self.origin);
 };
+
+void(entity ent, void(float num) func, float nextthink) AddThinkFunctionToEntity =
+{
+	local float i;
+
+	if (!ent || !func)
+		return;
+
+	for (i = 0; i < 256; i++)
+	{
+		if (ent.thinkfuncs[i] == func)
+			return;
+
+		if (!ent.thinkfuncs[i])
+			break;
+	}
+
+	self.thinkfuncs[i] = func;
+	self.thinkfuncs_times[i] = nextthink;
+};
+
+void*(entity ent, void(float num) func) FindThinkFunctionFromEntity =
+{
+	local float i;
+
+	if (!ent || !func)
+		return __NULL__;
+
+	for (i = 0; i < 256; i++)
+	{
+		if (ent.thinkfuncs[i] == func)
+			return ent.thinkfuncs[i];
+	}
+
+	return __NULL__;
+};
+
+#endif

@@ -381,9 +381,9 @@ void() worldspawn =
 
 	// Missi: Temporal Cortex extra weapons (2026.10.31)
 	stringpool_add_string("weapon_92fs")
-	stringpool_add_string("weapon_gp36")
-	stringpool_add_string("weapon_unica6")
+	stringpool_add_string("weapon_sw686")
 	stringpool_add_string("weapon_sw500")
+	stringpool_add_string("weapon_saa")
 	stringpool_add_string("weapon_uzi")
 	stringpool_add_string("weapon_mp5")
 	stringpool_add_string("weapon_mac10")
@@ -454,6 +454,11 @@ void() StartFrame =
 {
 	teamplay = cvar("teamplay");
 	skill = cvar("skill");
+
+#ifdef TEMPORALCORTEX
+	runthinkfunctions();
+#endif
+
 	framecount = framecount + 1;
 };
 

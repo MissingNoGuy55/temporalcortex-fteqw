@@ -691,13 +691,9 @@ float(entity toplayer, float fl) SendHeli =
 	v = self.origin + self.velocity*(time-self.starttime);
 
 	WriteByte (MSG_ENTITY, CLASS_HELI);
-
-	//dprint("self.frame: ");
-	//dprint(ftos(self.frame));
-	//dprint("\n");
+	WriteLong (MSG_ENTITY, fl);
 
 	WriteByte (MSG_ENTITY, self.frame);
-	WriteLong (MSG_ENTITY, fl);
 
 	if (fl & SENDFLAG_ORIGIN)
 	{

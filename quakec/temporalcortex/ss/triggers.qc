@@ -467,27 +467,28 @@ void() trigger_teleport =
 };
 
 #ifdef TEMPORALCORTEX
-entity total_transport_ents[255];
-float transport_idx;
-float transport_time;
-float do_transport;
+.entity total_transport_ents[255];
+.float transport_idx;
+.float transport_time;
+.float do_transport;
 .float entities_in_volume;
+.float target_timeperiod;
 
 void() trigger_timetravel_touch;
 
 void() trigger_timetravel_think =
 {
-	if (time > transport_time)
+	if (time > self.transport_time)
 	{
-		do_transport = true;
+		self.do_transport = true;
 
-		transport_time = 0;
+		self.transport_time = 0;
 		self.touch = trigger_timetravel_touch;
 		force_retouch = 1;
 	}
 	else
 	{
-		for (transport_idx = 0; total_transport_ents[transport_idx]; transport_idx++)
+		for (self.transport_idx = 0; self.total_transport_ents[self.transport_idx]; self.transport_idx++)
 		{
 			local entity e, foundent;
 			local vector org = self.absmin + ((self.absmax - self.absmin) * 0.5);
@@ -497,7 +498,7 @@ void() trigger_timetravel_think =
 
 			while (e)
 			{
-				if (e == total_transport_ents[transport_idx])
+				if (e == self.total_transport_ents[self.transport_idx])
 				{
 					//dprint("found entity: ");
 					//dprint(e.classname);
@@ -524,32 +525,62 @@ void() trigger_timetravel_think =
 				WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
 				WriteShort (MSG_MULTICAST, 17);
 				WriteString (MSG_MULTICAST, "timetravel_spinup");
+				WriteFloat(MSG_MULTICAST, self.transport_time);
 
-				multicast(org, MULTICAST_PVS);
+				multicast(VEC_ORIGIN, MULTICAST_ALL);
 
 				if (vlen(foundent.origin - org) > vlen((self.absmax - self.absmin) * 0.5))
 				{
-					total_transport_ents[transport_idx] = world;
+					self.total_transport_ents[self.transport_idx] = world;
 
 					bprint(foundent.netname);
 					bprint(" left the time travel volume.\n");
+
+					self.transport_time = time + 5;
+
+					WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
+					WriteShort (MSG_MULTICAST, 19);
+					WriteString (MSG_MULTICAST, "timetravel_cooldown");
+					WriteFloat (MSG_MULTICAST, self.transport_time);
+
+					multicast(VEC_ORIGIN, MULTICAST_ALL);
 				}
 			}
 		}
 
-		self.entities_in_volume = transport_idx;
+		self.entities_in_volume = self.transport_idx;
 	}
 
 	self.nextthink = time;
 };
 
+void() trigger_timetravel_restore_touch =
+{
+	self.touch = trigger_timetravel_touch;
+};
+
 void() trigger_timetravel_touch =
 {
+	if (self.spawnflags & PLAYER_ONLY)
+	{
+		if (other.classname != "player")
+			return;
+	}
+
+	if (self.transport_time > time)
+		return;
+
 	dprint ("prepping for transport...\n");
 
-	if (time > transport_time)
+	if (self.message != "")
 	{
-		if (do_transport)
+		centerprint (other, self.message);
+		sound (other, CHAN_BODY, "misc/talk.wav", 1, ATTN_NORM);
+	}
+
+	if (time > self.transport_time)
+	{
+		if (self.do_transport)
 		{
 			local vector org = self.absmin + ((self.absmax - self.absmin) * 0.5);
 
@@ -570,30 +601,43 @@ void() trigger_timetravel_touch =
 			if (self.entities_in_volume != curplayers)
 			{
 				dprint("FAILURE\n");
-				do_transport = false;
+				self.do_transport = false;
 				self.entities_in_volume = 0;
 				return;		// Missi: Someone left the volume (2026.11.5)
 			}
 
 			dprint("SUCCESS\n");
 
-			timeperiod_change(self.delay);
+			timeperiod_change(self.target_timeperiod);
 
 			WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
 			WriteShort (MSG_MULTICAST, 19);
 			WriteString (MSG_MULTICAST, "timetravel_cooldown");
 
+			self.transport_time = time + 5;
+
+			WriteFloat (MSG_MULTICAST, self.transport_time);
+
 			multicast(org, MULTICAST_PVS);
 
-			do_transport = false;
+			if (self.wait > 0)
+			{
+				self.touch = SUB_Null;
+				self.think = trigger_timetravel_restore_touch;
+				self.nextthink = time + self.wait;
+			}
+
+			self.do_transport = false;
 			self.entities_in_volume = 0;
 		}
 		else
 		{
-			transport_time = time + 5;
-			self.nextthink = time;
+			if (!self.delay)
+				self.transport_time = time + 5;
+			else
+				self.transport_time = time + self.delay;
 
-			self.touch = SUB_Null;
+			self.nextthink = time;
 
 			switch(other.classname)
 			{
@@ -602,16 +646,16 @@ void() trigger_timetravel_touch =
 				case "grenade":
 				case "hook":
 				{
-					for (transport_idx = 0; total_transport_ents[transport_idx]; transport_idx++)
+					for (self.transport_idx = 0; self.total_transport_ents[self.transport_idx]; self.transport_idx++)
 						;
 
-					total_transport_ents[transport_idx] = other;
-					self.entities_in_volume = transport_idx;
+					self.total_transport_ents[self.transport_idx] = other;
+					self.entities_in_volume = self.transport_idx;
 				}
 			}
 
 			//dprint ("transport time: ");
-			//dprint (ftos(transport_time));
+			//dprint (ftos(self.transport_time));
 			//dprint ("\n");
 		}
 	}
@@ -624,8 +668,11 @@ void() trigger_timetravel =
 {
 	InitTrigger ();
 
-	do_transport = false;
+	self.do_transport = false;
 	self.entities_in_volume = FALSE;
+
+	if (!self.target_timeperiod)
+		self.target_timeperiod = 0;
 
 	self.touch = trigger_timetravel_touch;
 	self.think = trigger_timetravel_think;

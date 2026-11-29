@@ -641,4 +641,8 @@ float RELATION_CIVILIAN_FUTURE_NEUTRAL	= ( RELATION_FAUNA );
 	}
 
 float curplayers;
+
+void(entity ent, void(float num) func, float nextthink) AddThinkFunctionToEntity;
+void*(entity ent, void(float num) func) FindThinkFunctionFromEntity;
+
 #endif

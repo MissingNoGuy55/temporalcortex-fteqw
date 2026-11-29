@@ -621,6 +621,11 @@ float(entity to, float fl) SendPlayer =
 	return TRUE;
 };
 
+void(float num) TestThink =
+{
+	dprint("testthink");
+	self.thinkfuncs_times[num] = time + 1;
+};
 
 /*
 ===========
@@ -658,6 +663,8 @@ void() PutClientInServer =
 #ifdef TEMPORALCORTEX
 	self.items2 = self.items2 | IT2_GRAPPLING_HOOK;
 	self.timeperiod = getworldtimeperiod();
+
+	AddThinkFunctionToEntity(self, TestThink, time);
 #endif
 
 	self.SendEntity = SendPlayer;

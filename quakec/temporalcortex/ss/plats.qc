@@ -390,19 +390,6 @@ void() tracktrain_use =
 	tracktrain_next();
 };
 
-void() tracktrain_wait =
-{
-	if (self.wait)
-	{
-		self.nextthink = self.ltime + self.wait;
-		sound (self, CHAN_VOICE, self.noise, 1, ATTN_NORM, 100, SOUNDFLAG_FOLLOW);
-	}
-	else
-		self.nextthink = self.ltime + frametime;
-
-	self.think = tracktrain_next;
-};
-
 void() tracktrain_adjust_angle =
 {
 	local float td;
@@ -442,40 +429,53 @@ void() tracktrain_adjust_angle =
 		//dprint("\n");
 	}
 
-	self.nextthink = self.ltime + frametime;
+	self.think = tracktrain_adjust_angle;
+	self.nextthink = self.ltime;
+};
+
+void() tracktrain_wait =
+{
+	if (self.wait)
+	{
+		self.nextthink = self.ltime + self.wait;
+		sound (self, CHAN_VOICE, self.noise, 1, ATTN_NORM, 100, SOUNDFLAG_FOLLOW);
+	}
+	else
+		self.nextthink = self.ltime + frametime;
+
+	self.think = tracktrain_next;
+
+	dprint ("tracktrain_wait\n");
+
+	self.source = self.origin;
+	self.SendFlags = FULLSEND;
 };
 
 void() tracktrain_next =
 {
-	local entity targ, targ2;
+	local entity	targ, targ2;
 
 	targ = find (world, targetname, self.target);
-
-	if (!targ)
-		return;
-
-	if (!targ.target)
-		return;
-
-	targ2 = find (world, targetname, targ.target);
-
-	self.goalentity = targ;
+	self.target = targ.target;
 
 	if (!self.target)
-		objerror ("train_next: no next target");
+	{
+		return;
+	}
 
 	if (targ.wait)
 		self.wait = targ.wait;
 	else
 		self.wait = 0;
 
+	targ2 = find (world, targetname, self.target);
+
+	if (targ2.speed)
+		self.speed = targ2.speed;
+
 	sound (self, CHAN_VOICE, self.noise1, 1, ATTN_NORM);
 
-	//dprint("Tracktrain target: ");
-	//dprint(self.target);
-	//dprint("\n");
-
-	SUB_CalcMove (self.goalentity.origin, self.speed, tracktrain_wait);
+	SUB_CalcMove (targ2.origin, self.speed, tracktrain_wait);
 };
 
 void() tracktrain_find =
@@ -502,16 +502,17 @@ void() tracktrain_find =
 
 		sound (self, CHAN_VOICE, self.noise, 1, ATTN_NORM, 100, SOUNDFLAG_FOLLOW);
 	}
+
+	self.source = self.origin;
+	self.SendFlags = FULLSEND;
 };
 
 float(entity toplayer, float fl) SendPlat =
 {
 	vector v;
 
-	if (self.source == VEC_ORIGIN)
-		self.source = self.origin;
-
-	v = self.source + self.velocity*(time-self.starttime);
+	v = self.source + self.velocity * (time-self.starttime);
+	self.starttime = time;
 
 	WriteByte (MSG_ENTITY, CLASS_PLAT);
 	WriteLong (MSG_ENTITY, fl);
@@ -546,20 +547,7 @@ float(entity toplayer, float fl) SendPlat =
 	if (fl & SENDFLAG_MODELINDEX)
 		WriteLong (MSG_ENTITY, self.modelindex);
 
-	if (fl & SENDFLAG_MINS)
-	{
-		WriteCoord (MSG_ENTITY, self.mins_x);
-		WriteCoord (MSG_ENTITY, self.mins_y);
-		WriteCoord (MSG_ENTITY, self.mins_z);
-	}
-	if (fl & SENDFLAG_MAXS)
-	{
-		WriteCoord (MSG_ENTITY, self.maxs_x);
-		WriteCoord (MSG_ENTITY, self.maxs_y);
-		WriteCoord (MSG_ENTITY, self.maxs_z);
-	}
-
-	WriteEntity (MSG_ENTITY, self);
+	WriteEntity (MSG_ENTITY, self.owner);
 
 	return TRUE;
 };
@@ -608,15 +596,15 @@ void() func_tracktrain =
 	if (!self.style)
 		self.style = 0;
 
-	self.starttime = time;
-
 // start trains on the second frame, to make sure their targets have had
 // a chance to spawn
 	self.nextthink = self.ltime + 0.1;
 	self.think = tracktrain_find;
 
-	//self.SendEntity = SendPlat;
-	//self.SendFlags = FULLSEND;
+	self.starttime = time;
+	self.source = self.origin;
+	self.SendEntity = SendPlat;
+
 };
 
 /*QUAKED path_track (1 0.5 0) (-8 -8 -8) (8 8 8)

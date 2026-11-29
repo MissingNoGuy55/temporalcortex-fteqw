@@ -14,6 +14,7 @@ nonstatic void(float isnew) ParseHeliClass =
 	local float ent;
 	local float fl, fr;
 
+	fl = readlong();
 	fr = readbyte();
 
 	if (fr != self.frame || isnew)
@@ -22,8 +23,6 @@ nonstatic void(float isnew) ParseHeliClass =
 		self.lerptime = time;
 		self.frame = fr;
 	}
-
-	fl = readlong();
 
 	if (fl & SENDFLAG_ORIGIN)
 	{
