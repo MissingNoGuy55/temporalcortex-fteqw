@@ -2902,6 +2902,7 @@ static struct {
 	{"getworldtimeperiod",		PF_Fixme,					747},
 	{"getentitytimeperiod",		PF_Fixme,					748},
 	{"rotateaxisangle",			PF_rotateaxisangle,			749},
+	{"runthinkfunctions",		PF_Fixme,					750},
 #endif
 
 	{"gp_getlayout",			PF_cl_gp_getbuttontype,		0}, // #0 float(float devid) gp_getbuttontype

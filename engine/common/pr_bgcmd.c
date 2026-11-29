@@ -7099,6 +7099,9 @@ static void eulertoaxisangle(const vec3_t input, vec4_t dst)
 	printf("euler->axisangle %f %f %f: %f %f %f %f\n", input[0], input[1], input[2], dst[0], dst[1], dst[2], dst[3]);
 }
 #endif
+
+// Missi: Copied from https://www.euclideanspace.com/maths/geometry/rotations/conversions/angleToEuler/index.htm
+// FIXME: Rewrite at some point (2026.11.29)
 static void axisangletoeuler(const float* input, float *dst, float degrees)
 {
 	float angle = degrees / 180.0f * M_PI;

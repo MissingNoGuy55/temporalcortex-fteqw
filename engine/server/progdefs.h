@@ -418,12 +418,15 @@ and the extension fields are added on the end and can have extra vm-specific stu
 		comfieldentity(tc_currentweapon, "Temporal Cortex: Current weapon entity") \
 		comfieldfloat(tc_currentammotype, "Temporal Cortex: Current ammo type in use") \
 		comfieldentity(tc_weapons[256], "Temporal Cortex: List of player-owned weapons") \
-		comfieldfloat(tc_ammo[256], "Temporal Cortex: Entity ammo reserve")
+		comfieldfloat(tc_ammo[256], "Temporal Cortex: Entity ammo reserve") \
+		comfieldfunction(thinkfuncs[256], ".void(float num)", "Per-entity individual think functions. Use the \"runthinkfunctions\" builtin to parse this list.") \
+		comfieldfloat(thinkfuncs_times[256], "Per-entity individual think function times.")
+
 
 	#define csextqcfieldstemporalcortex \
 		comfieldfloat(grappling,"Temporal Cortex: Checks if the player is casting the grappling hook, and is not hooked to anything.") \
 		comfieldfloat(hooked,"Temporal Cortex: Checks if the player is hooked to anything.") \
-		comfieldfloat(timeperiod,"Temporal Cortex: Current time period. This variable can be set, but is effectively read-only and never read by the engine. To change an entity's time period, use the timeperiod_change_ent builtin.") \
+		comfieldfloat(timeperiod,"Temporal Cortex: Current time period. This variable can be set, but is only written to and never read by the engine. To change an entity's time period, use the timeperiod_change_ent builtin.") \
 		comfieldentity(tc_currentweapon, "Temporal Cortex: Current weapon entity") \
 		comfieldfloat(tc_currentammotype, "Temporal Cortex: Current ammo type in use") \
 		comfieldentity(tc_weapons[256], "Temporal Cortex: List of player-owned weapons") \

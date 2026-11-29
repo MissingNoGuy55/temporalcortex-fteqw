@@ -11965,6 +11965,39 @@ void QCBUILTIN PF_EntityTimePeriod(pubprogfuncs_t *prinst, struct globalvars_s *
 
 	G_FLOAT(OFS_RETURN) = edict->bspnum;
 }
+
+void QCBUILTIN PF_runthinkfunctions(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+{
+	char fieldname[256];
+	eval_t *eval, *eval2;
+	wedict_t *ed;
+	int m, i;
+
+	for (m = 0, ed = WEDICT_NUM_PB(prinst, 0); m < sv.world.num_edicts; m++, ed = WEDICT_NUM_PB(prinst, m))
+	{
+		for (i = 0; i < 256; i++)
+		{
+			snprintf(fieldname, sizeof(fieldname), "thinkfuncs[%i]", i);
+			eval = prinst->GetEdictFieldValue(prinst, (edict_t*)ed, fieldname, ev_function, NULL);
+
+			if (!eval || !eval->function)
+				break;	// Missi: General case (2026.11.29)
+
+			snprintf(fieldname, sizeof(fieldname), "thinkfuncs_times[%i]", i);
+			eval2 = prinst->GetEdictFieldValue(prinst, (edict_t*)ed, fieldname, ev_float, NULL);
+
+			if (!eval2 || eval2->_float <= 0.0f)
+				break;	// Missi: Edge case. Somebody probably didn't set the think time correctly (2026.11.29)
+
+			if (eval2->_float < sv.time)
+			{
+				G_FLOAT(OFS_PARM0) = i;
+				pr_global_struct->self = EDICT_TO_PROG(prinst, ed);
+				PR_ExecuteProgram(prinst, eval->function);
+			}
+		}
+	}
+}
 #endif
 
 void SV_Prompt_Resend(client_t *client)
@@ -13330,6 +13363,7 @@ static BuiltinList_t BuiltinList[] = {				//nq	qw		h2		ebfs
 	{"getworldtimeperiod",									PF_CurrentTimePeriod,0,0,0,747,	"float()", "Obtains the current time period for the world."},
 	{"getentitytimeperiod",									PF_EntityTimePeriod,0,0,0,748,	"float(entity e)", "Obtains the current time period for a specific entity."},
 	{"rotateaxisangle",										PF_rotateaxisangle,0,0,0,749,	"vector(vector angles, vector origin, vector axis, float degrees)", "Takes a Euler angle vector, converts it to axis-angle, rotates it, and then returns the result."},
+	{"runthinkfunctions",									PF_runthinkfunctions,0,0,0,750,	"void()", "Runs all entries in the thinkfuncs field, if they exist. This is handled in C because of performance constraints with QuakeC."},
 #endif
 	{"getrmqeffectsversion",PF_Ignore,		0,		0,		0,		666,	"DEP float()" STUB},
 	//don't exceed sizeof(pr_builtin)/sizeof(pr_builtin[0]) (currently 1024) without modifing the size of pr_builtin
