@@ -5,7 +5,7 @@ vector lastmax;
 
 float() PlatProject =
 {
-	self.origin = self.origin + self.velocity * (time - self.starttime);
+	self.origin = self.source + self.velocity * (time - self.starttime);
 
 	makevectors(self.angles);
 	drawline3d (2, self.origin, self.origin + v_forward * 256, '1 0 0', 1);
@@ -22,6 +22,8 @@ nonstatic void(float isnew) ParsePlatClass =
 	local float fl;
 
 	fl = readlong();
+
+	self.starttime = time;
 
 	if (fl & SENDFLAG_ORIGIN)
 	{
@@ -49,18 +51,9 @@ nonstatic void(float isnew) ParsePlatClass =
 	}
 
 	if (fl & SENDFLAG_MODEL)
-	{
 		setmodel (self, readstring());
-	}
-	if (fl & SENDFLAG_MODELINDEX)
-	{
-		setmodelindex (self, readlong());
-	}
 
-	if (fl & (SENDFLAG_MINS | SENDFLAG_MAXS))
-	{
-		setsize (self, lastmin, lastmax);
-	}
+	self.source = self.origin;
 
 	ent = readentitynum ();
 	self.owner = findentity (world, entnum, ent);

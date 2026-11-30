@@ -444,11 +444,6 @@ void() tracktrain_wait =
 		self.nextthink = self.ltime + frametime;
 
 	self.think = tracktrain_next;
-
-	dprint ("tracktrain_wait\n");
-
-	self.source = self.origin;
-	self.SendFlags = FULLSEND;
 };
 
 void() tracktrain_next =
@@ -478,6 +473,14 @@ void() tracktrain_next =
 	SUB_CalcMove (targ2.origin, self.speed, tracktrain_wait);
 };
 
+void(float num) TransmitPlat =
+{
+	self.source = self.origin;
+
+	self.SendFlags = FULLSEND;
+	self.thinkfuncs_times[num] = time;
+};
+
 void() tracktrain_find =
 {
 	local entity	targ, targ2;
@@ -503,8 +506,7 @@ void() tracktrain_find =
 		sound (self, CHAN_VOICE, self.noise, 1, ATTN_NORM, 100, SOUNDFLAG_FOLLOW);
 	}
 
-	self.source = self.origin;
-	self.SendFlags = FULLSEND;
+	AddThinkFunctionToEntity(self, TransmitPlat, time);
 };
 
 float(entity toplayer, float fl) SendPlat =
@@ -544,8 +546,6 @@ float(entity toplayer, float fl) SendPlat =
 
 	if (fl & SENDFLAG_MODEL)
 		WriteString (MSG_ENTITY, self.model);
-	if (fl & SENDFLAG_MODELINDEX)
-		WriteLong (MSG_ENTITY, self.modelindex);
 
 	WriteEntity (MSG_ENTITY, self.owner);
 

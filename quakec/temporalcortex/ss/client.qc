@@ -623,7 +623,6 @@ float(entity to, float fl) SendPlayer =
 
 void(float num) TestThink =
 {
-	dprint("testthink");
 	self.thinkfuncs_times[num] = time + 1;
 };
 
