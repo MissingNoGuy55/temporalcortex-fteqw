@@ -242,8 +242,10 @@ cvar_t r_waterwarp							= CVARFD ("r_waterwarp", "1",
 												CVAR_ARCHIVE, "Enables fullscreen warp, preferably via glsl. -1 specifies to force the fov warp fallback instead which can give a smidge more performance.");
 
 #ifdef TEMPORALCORTEX
-cvar_t tc_r_timetravel_warp_intensity		= CVARFD ("tc_r_timetravel_warp_intensity", "0.0",
-												CVAR_SHADERSYSTEM, "Enables fullscreen warp, preferably via glsl. -1 specifies to force the fov warp fallback instead which can give a smidge more performance.");
+
+// Missi: Technically part of the shader system, but it's updated so often in game code that it would reload shaders too often :c (2026.11.29)
+cvar_t tc_r_timetravel_warp_intensity		= CVARD ("tc_r_timetravel_warp_intensity", "0.0",
+												/* CVAR_SHADERSYSTEM, */ "Enables fullscreen warp. Can be used manually, but is intended to be updated via game code.");
 #endif
 
 cvar_t r_replacemodels						= CVARFD ("r_replacemodels", IFMINIMAL("","md3 md2 md5mesh"),

@@ -465,8 +465,8 @@ void() tracktrain_next =
 
 	targ2 = find (world, targetname, self.target);
 
-	if (targ2.speed)
-		self.speed = targ2.speed;
+	if (targ.speed)
+		self.speed = targ.speed;
 
 	sound (self, CHAN_VOICE, self.noise1, 1, ATTN_NORM);
 

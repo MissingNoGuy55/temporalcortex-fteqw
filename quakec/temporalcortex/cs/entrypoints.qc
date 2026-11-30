@@ -633,21 +633,23 @@ void(float width, float height, float do2d) CSQC_UpdateView =
 	}
 
 #ifdef TEMPORALCORTEX
-	if (warp_spinup)
-	{
-		if (warp_cooldown)
-			warp_cooldown = false;
+	local float lastframe = cvar("tc_r_timetravel_warp_intensity");
 
-		cvar_set("tc_r_timetravel_warp_intensity", ftos(time/warp_transport_time));
-	}
 	if (warp_cooldown)
 	{
-		local float lastframe = cvar("tc_r_timetravel_warp_intensity");
+		if ((lastframe - frametime) <= 0)
+			warp_cooldown = false;
 
-		if (warp_spinup)
+		if (warp_cooldown)
+			cvar_set("tc_r_timetravel_warp_intensity", ftos(lastframe - frametime));
+	}
+	else if (warp_spinup)
+	{
+		if ((lastframe + frametime) >= 1)
 			warp_spinup = false;
 
-		cvar_set("tc_r_timetravel_warp_intensity", ftos(lastframe - frametime));
+		if (warp_spinup)
+			cvar_set("tc_r_timetravel_warp_intensity", ftos(time/warp_transport_time));
 	}
 #endif
 };
