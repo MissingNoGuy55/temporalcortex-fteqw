@@ -8554,17 +8554,12 @@ qboolean CSQC_Init (qboolean anycsqc, const char *csprogsname, unsigned int chec
 
 		if (csqcg.CSQC_GenerateMaterial)
 			Material_RegisterLoader(&csqc_world, &csqcmaterialloader);
+
 #ifdef TEMPORALCORTEX
-		// Missi: Iterate through each time period (2025.9.20)
-		for ( t = 0; t < tc_cl_loaded_bsps; t++ )
+		for (t = 0; t < tc_cl_loaded_bsps; t++)
 		{
-#endif
 			//world edict becomes readonly
-#ifdef TEMPORALCORTEX
 			worldent = (csqcedict_t *)EDICT_NUM_PB(csqcprogs, t);
-#else
-			worldent = (csqcedict_t *)EDICT_NUM_PB(csqcprogs, 0);
-#endif
 			worldent->ereftype = ER_ENTITY;
 
 			for (i = 0; i < csqcprogs->numprogs; i++)
@@ -8577,23 +8572,53 @@ qboolean CSQC_Init (qboolean anycsqc, const char *csprogsname, unsigned int chec
 					PR_ExecuteProgram(csqcprogs, f);
 				}
 			}
+		}
 
-			/*DP compat*/
-			str = (string_t*)csqcprogs->GetEdictFieldValue(csqcprogs, (edict_t*)worldent, "message", ev_string, NULL);
-			if (str)
-				*str = PR_NewString(csqcprogs, cl.levelname);
+		/*DP compat*/
+		str = (string_t*)csqcprogs->GetEdictFieldValue(csqcprogs, (edict_t*)worldent, "message", ev_string, NULL);
+		if (str)
+			*str = PR_NewString(csqcprogs, cl.levelname);
 
-			str = (string_t*)PR_FindGlobal(csqcprogs, "mapname", 0, NULL);
-			if (str)
+		str = (string_t*)PR_FindGlobal(csqcprogs, "mapname", 0, NULL);
+		if (str)
+		{
+			char *s = InfoBuf_ValueForKey(&cl.serverinfo, "map");
+			if (!*s)
+				s = cl.model_name[1];
+			if (!s || !*s)
+				s = "unknown";
+			*str = PR_NewString(csqcprogs, s);
+		}
+#else
+		//world edict becomes readonly
+		worldent = (csqcedict_t *)EDICT_NUM_PB(csqcprogs, 0);
+		worldent->ereftype = ER_ENTITY;
+
+		for (i = 0; i < csqcprogs->numprogs; i++)
+		{
+			func_t f = PR_FindFunction (csqcprogs, "initents", i);
+			if (f)
 			{
-				char *s = InfoBuf_ValueForKey(&cl.serverinfo, "map");
-				if (!*s)
-					s = cl.model_name[1];
-				if (!s || !*s)
-					s = "unknown";
-				*str = PR_NewString(csqcprogs, s);
+				void *pr_globals = PR_globals(csqcprogs, PR_CURRENT);
+				G_PROG(OFS_PARM0) = i-1;
+				PR_ExecuteProgram(csqcprogs, f);
 			}
-#ifdef TEMPORALCORTEX
+		}
+
+		/*DP compat*/
+		str = (string_t*)csqcprogs->GetEdictFieldValue(csqcprogs, (edict_t*)worldent, "message", ev_string, NULL);
+		if (str)
+			*str = PR_NewString(csqcprogs, cl.levelname);
+
+		str = (string_t*)PR_FindGlobal(csqcprogs, "mapname", 0, NULL);
+		if (str)
+		{
+			char *s = InfoBuf_ValueForKey(&cl.serverinfo, "map");
+			if (!*s)
+				s = cl.model_name[1];
+			if (!s || !*s)
+				s = "unknown";
+			*str = PR_NewString(csqcprogs, s);
 		}
 #endif
 

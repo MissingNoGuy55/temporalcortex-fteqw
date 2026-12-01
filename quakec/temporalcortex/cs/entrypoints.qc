@@ -23,6 +23,7 @@ vector intermission_angle;
 float warp_cooldown;
 float warp_spinup;
 float warp_transport_time;
+float warp_update_time;
 #endif
 
 //check engine extensions, and give suitable warning
@@ -212,10 +213,18 @@ void() CSQC_Parse_Event =
 		case "timetravel_spinup":
 			warp_spinup = true;
 			warp_transport_time = readfloat();
+
+			if (!warp_update_time)
+				warp_update_time = time + 5;
+
 			break;
 		case "timetravel_cooldown":
 			warp_cooldown = true;
 			warp_transport_time = readfloat();
+
+			if (!warp_update_time)
+				warp_update_time = time + 5;
+
 			break;
 		case "timetravel_transfer":
 
@@ -635,21 +644,30 @@ void(float width, float height, float do2d) CSQC_UpdateView =
 #ifdef TEMPORALCORTEX
 	local float lastframe = cvar("tc_r_timetravel_warp_intensity");
 
-	if (warp_cooldown)
+	if (time > warp_update_time)
 	{
-		if ((lastframe - frametime) <= 0)
-			warp_cooldown = false;
-
 		if (warp_cooldown)
-			cvar_set("tc_r_timetravel_warp_intensity", ftos(lastframe - frametime));
-	}
-	else if (warp_spinup)
-	{
-		if ((lastframe + frametime) >= 1)
-			warp_spinup = false;
+		{
+			if ((lastframe - frametime) <= 0)
+			{
+				warp_cooldown = false;
+				warp_update_time = time + 5;
+			}
 
+			if (warp_cooldown)
+				cvar_set("tc_r_timetravel_warp_intensity", ftos(lastframe - frametime));
+		}
 		if (warp_spinup)
-			cvar_set("tc_r_timetravel_warp_intensity", ftos(time/warp_transport_time));
+		{
+			if ((lastframe + frametime) >= 1)
+			{
+				warp_spinup = false;
+				warp_update_time = time + 5;
+			}
+
+			if (warp_spinup)
+				cvar_set("tc_r_timetravel_warp_intensity", ftos(time/warp_transport_time));
+		}
 	}
 #endif
 };

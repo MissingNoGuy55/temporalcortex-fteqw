@@ -533,15 +533,13 @@ void() trigger_timetravel_think =
 				{
 					self.total_transport_ents[self.transport_idx] = world;
 
-					bprint(foundent.netname);
+					bprint(foundent.classname);
 					bprint(" left the time travel volume.\n");
-
-					self.transport_time = time + 5;
 
 					WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
 					WriteShort (MSG_MULTICAST, 19);
 					WriteString (MSG_MULTICAST, "timetravel_cooldown");
-					WriteFloat (MSG_MULTICAST, self.transport_time);
+					WriteFloat (MSG_MULTICAST, time + 5);
 
 					multicast(VEC_ORIGIN, MULTICAST_ALL);
 				}
@@ -563,11 +561,16 @@ void() trigger_timetravel_restore_touch =
 
 void() trigger_timetravel_touch =
 {
+	if (other.classname == "trigger_timetravel")
+		return;		// Missi: Cannot transport other volumes (2026.11.29)
+
 	if (self.spawnflags & PLAYER_ONLY)
 	{
 		if (other.classname != "player")
 			return;
 	}
+
+	dprint ("classname: ", other.classname, "\n");
 
 	//dprint ("prepping for transport...\n");
 
@@ -634,15 +637,13 @@ void() trigger_timetravel_touch =
 			case "grenade":
 			case "hook":
 			{
-				for (self.transport_idx = 0; self.total_transport_ents[self.transport_idx]; self.transport_idx++)
+				for (self.transport_idx = 0; self.total_transport_ents[self.transport_idx] != world; self.transport_idx++)
 					;
 
 				self.total_transport_ents[self.transport_idx] = other;
 				self.entities_in_volume = self.transport_idx;
 			}
 		}
-
-		self.touch = SUB_Null;
 
 		if (self.message != "")
 		{
@@ -656,6 +657,8 @@ void() trigger_timetravel_touch =
 		//dprint (ftos(self.transport_time));
 		//dprint ("\n");
 	}
+
+	self.touch = SUB_Null;
 };
 
 /*QUAKED trigger_timetravel (.5 .5 .5) ? PLAYER_ONLY

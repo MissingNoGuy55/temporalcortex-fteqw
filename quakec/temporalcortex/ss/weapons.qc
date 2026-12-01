@@ -1909,6 +1909,14 @@ entity(entity player, string w) W_AddWeaponToEntity =
 	return pw;
 };
 
+void(entity ent, float ammotype, float amt) W_AddAmmoToEntity =
+{
+	if (!ent || !ammotype)
+		return;
+
+	ent.tc_ammo[ammotype] += amt;
+};
+
 entity(vector org, string w) W_SpawnWeapon =
 {
 	local entity pw;
@@ -2505,6 +2513,11 @@ void() CheatCommand =
 	W_AddWeaponToEntity(self, stringpool_get_string("weapon_mp5"));
 	W_AddWeaponToEntity(self, stringpool_get_string("weapon_mac10"));
 	W_AddWeaponToEntity(self, stringpool_get_string("weapon_vector"));
+
+	W_AddAmmoToEntity(self, TC_AMMO_Q1_SHELLS, 200);
+	W_AddAmmoToEntity(self, TC_AMMO_Q1_NAILS, 200);
+	W_AddAmmoToEntity(self, TC_AMMO_Q1_ROCKETS, 200);
+	W_AddAmmoToEntity(self, TC_AMMO_Q1_CELLS, 200);
 #else
 	self.items = self.items |
 		IT_AXE |
