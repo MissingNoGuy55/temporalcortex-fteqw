@@ -11971,19 +11971,21 @@ void QCBUILTIN PF_runthinkfunctions(pubprogfuncs_t *prinst, struct globalvars_s 
 	char fieldname[256];
 	eval_t *eval, *eval2;
 	wedict_t *ed;
-	int m, i;
+	int i, j;
 
-	for (m = 0, ed = WEDICT_NUM_PB(prinst, 0); m < sv.world.num_edicts; m++, ed = WEDICT_NUM_PB(prinst, m))
+	for (i = 0; i < sv.world.num_edicts; i++)
 	{
-		for (i = 0; i < 256; i++)
+		ed = WEDICT_NUM_PB(prinst, i);
+
+		for (j = 0; j < 256; j++)
 		{
-			snprintf(fieldname, sizeof(fieldname), "thinkfuncs[%i]", i);
+			snprintf(fieldname, sizeof(fieldname), "thinkfuncs[%i]", j);
 			eval = prinst->GetEdictFieldValue(prinst, (edict_t*)ed, fieldname, ev_function, NULL);
 
 			if (!eval || !eval->function)
 				break;	// Missi: General case (2026.11.29)
 
-			snprintf(fieldname, sizeof(fieldname), "thinkfuncs_times[%i]", i);
+			snprintf(fieldname, sizeof(fieldname), "thinkfuncs_times[%i]", j);
 			eval2 = prinst->GetEdictFieldValue(prinst, (edict_t*)ed, fieldname, ev_float, NULL);
 
 			if (!eval2 || eval2->_float <= 0.0f)
@@ -11991,8 +11993,9 @@ void QCBUILTIN PF_runthinkfunctions(pubprogfuncs_t *prinst, struct globalvars_s 
 
 			if (eval2->_float < sv.time)
 			{
-				G_FLOAT(OFS_PARM0) = i;
+				G_FLOAT(OFS_PARM0) = j;
 				pr_global_struct->self = EDICT_TO_PROG(prinst, ed);
+				pr_global_struct->time = sv.time;
 				PR_ExecuteProgram(prinst, eval->function);
 			}
 		}
