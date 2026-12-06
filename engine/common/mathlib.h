@@ -177,6 +177,11 @@ void		Matrix4x4_CM_UnProject (const vec3_t in, vec3_t out, const vec3_t viewangl
 void		Matrix3x4_RM_FromAngles(const vec3_t angles, const vec3_t origin, float *out);
 void		Matrix3x4_RM_FromVectors(float *out, const float vx[3], const float vy[3], const float vz[3], const float t[3]);
 void		Matrix4x4_RM_FromVectors(float *out, const float vx[3], const float vy[3], const float vz[3], const float t[3]);
+#ifdef TEMPORALCORTEX
+void		Matrix3x4_RM_FromQuaternion(const vec4_t angles, const vec3_t origin, float *out);
+void		Matrix4x4_RM_FromQuaternion(float *out, const float w, const float x, const float y, const float z, const float t[3]);
+void		Matrix4x4_RM_ToQuaternion(float *out, const float *in);
+#endif
 void		Matrix3x4_RM_ToVectors(const float *in, float vx[3], float vy[3], float vz[3], float t[3]);
 void		Matrix3x4_RM_Transform3(const float *matrix, const float *vector, float *product);
 void		Matrix3x4_RM_Transform3x3(const float *matrix, const float *vector, float *product);
@@ -227,5 +232,7 @@ void		VectorVectors (const vec3_t forward, vec3_t right, vec3_t up);
 #define LerpFloat(f1, f2, alpha) f1 + alpha * (f2 - f1)
 
 void QDECL EulerToQuaternion(const vec3_t in, vec4_t out);
+void QDECL EulerToAxisAngle(const vec3_t in, vec4_t out, const vec3_t axis, float ang);
+void QDECL AxisAngleToEuler(const vec4_t in, vec3_t out);
 void QDECL QuaternionToEuler(const vec4_t in, vec3_t out);
 #endif

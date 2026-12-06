@@ -187,7 +187,7 @@ int VARGS BoxOnPlaneSide (const vec3_t emins, const vec3_t emaxs, const mplane_t
 		return 3;
 	}
 #endif
-	
+
 // general case
 	switch (p->signbits)
 	{
@@ -296,7 +296,7 @@ void VectorVectors(const vec3_t forward, vec3_t right, vec3_t up)
 
 void QDECL VectorAngles(const float *forward, const float *up, float *result, qboolean meshpitch)	//up may be NULL
 {
-	float	yaw, pitch, roll;	
+	float	yaw, pitch, roll;
 
 	if (forward[1] == 0 && forward[0] == 0)
 	{
@@ -358,7 +358,7 @@ void QDECL AngleVectors (const vec3_t angles, vec3_t forward, vec3_t right, vec3
 {
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
-	
+
 	angle = angles[YAW] * (M_PI*2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -400,21 +400,21 @@ void AngleVectorsMesh (const vec3_t angles, vec3_t forward, vec3_t right, vec3_t
 int VectorCompare (const vec3_t v1, const vec3_t v2)
 {
 	int		i;
-	
+
 	for (i=0 ; i<3 ; i++)
 		if (v1[i] != v2[i])
 			return 0;
-			
+
 	return 1;
 }
 int Vector4Compare (const vec4_t v1, const vec4_t v2)
 {
 	int		i;
-	
+
 	for (i=0 ; i<4 ; i++)
 		if (v1[i] != v2[i])
 			return 0;
-			
+
 	return 1;
 }
 /*
@@ -463,7 +463,7 @@ vec_t Length(const vec3_t v)
 {
 	int		i;
 	float	length;
-	
+
 	length = 0;
 	for (i=0 ; i< 3 ; i++)
 		length += v[i]*v[i];
@@ -504,7 +504,7 @@ float QDECL VectorNormalize (vec3_t v)
 		v[1] *= ilength;
 		v[2] *= ilength;
 	}
-		
+
 	return length;
 }
 
@@ -1293,6 +1293,118 @@ void Matrix4x4_RM_FromVectors(float *out, const float vx[3], const float vy[3], 
 	out[15] = 1.0f;
 }
 
+#ifdef TEMPORALCORTEX
+void Matrix3x4_RM_FromQuaternion(const vec4_t angles, const vec3_t origin, float *out)
+{
+	float sx = angles[0]*angles[0];
+	float sy = angles[1]*angles[1];
+	float sz = angles[2]*angles[2];
+	float sw = angles[3]*angles[3];
+	float term1 = angles[0] * angles[1];
+	float term2 = angles[2] * angles[3];
+	float a1, a2, a3;
+
+	out[0] = sx - sy - sz + sw;
+	out[1] = 2.0f * (term1 + term2);
+	out[2] = 2.0f * (term1 + term2);
+	out[4] = 2.0f * (term1 - term2);
+
+	term1 = angles[0] * angles[2];
+	term2 = angles[1] * angles[3];
+
+	out[5] = -sx + sy - sz + sw;
+	out[6] = 2.0f * (term1 - term2);
+
+	out[8] = 2.0f * (term1 + term2);
+
+	term1 = angles[1] * angles[2];
+	term2 = angles[0] * angles[3];
+
+	out[9] = 2.0f * (term1 - term2);
+	out[10] = -sx - sy + sz + sw;
+
+	if (VectorEquals(origin, vec3_origin))
+	{
+		a1 = a2 = a3 = 0.0f;
+	}
+	else
+	{
+		a1 = origin[0];
+		a2 = origin[1];
+		a3 = origin[2];
+	}
+
+	out[3] = a1 - a1 * out[0] - a2 * out[1] - a3 * out[2];
+	out[7] = a2 - a1 * out[4] - a2 * out[5] - a3 * out[6];
+	out[11] = a3 - a1 * out[8] - a2 * out[9] - a3 * out[10];
+}
+
+void Matrix4x4_RM_FromQuaternion(float *out, const float w, const float x, const float y, const float z, const float t[3])
+{
+	float sw = w*w;
+	float sx = x*x;
+	float sy = y*y;
+	float sz = z*z;
+	float term1;
+	float term2;
+	float a1, a2, a3;
+
+	out[0] = sx - sy - sz + sw;
+	out[5] = -sx + sy - sz + sw;
+	out[10] = -sx - sy + sz + sw;
+
+	term1 = x * y;
+	term2 = z * w;
+
+	out[1] = 2.0f * (term1 + term2);
+	out[4] = 2.0f * (term1 - term2);
+
+	term1 = x * z;
+	term2 = y * w;
+
+	out[2] = 2.0f * (term1 - term2);
+	out[8] = 2.0f * (term1 + term2);
+
+	term1 = y * z;
+	term2 = x * w;
+
+	out[6] = 2.0f * (term1 + term2);
+	out[9] = 2.0f * (term1 - term2);
+
+	if (VectorEquals(t, vec3_origin))
+	{
+		a1 = a2 = a3 = 0.0f;
+	}
+	else
+	{
+		a1 = t[0];
+		a2 = t[1];
+		a3 = t[2];
+	}
+
+	out[3] = a1 - a1 * out[0] - a2 * out[1] - a3 * out[2];
+	out[7] = a2 - a1 * out[4] - a2 * out[5] - a3 * out[6];
+	out[11] = a3 - a1 * out[8] - a2 * out[9] - a3 * out[10];
+
+	out[12] = 0.0f;
+	out[13] = 0.0f;
+	out[14] = 0.0f;
+	out[15] = 1.0f;
+}
+
+void Matrix4x4_RM_ToQuaternion(float *out, const float *in)
+{
+	float w;
+	out[0] = sqrt(1.0f + in[0] + in[5] + in[10]) / 2.0f;
+	w = (4.0f * out[0]);
+
+	// Missi: NOTE: Reversed arithmetic (2026.12.4)
+	out[1] = (in[6] - in[9]) / w ;
+	out[2] = (in[8] - in[2]) / w ;
+	out[3] = (in[1] - in[4]) / w ;
+}
+#endif
+
 void Matrix3x4_RM_FromVectors(float *out, const float vx[3], const float vy[3], const float vz[3], const float t[3])
 {
 	out[0] = vx[0];
@@ -1473,7 +1585,7 @@ void Matrix4x4_CM_Projection_Far(float *proj, float fovx, float fovy, float near
 	proj[6] = 0;
 	proj[10] = (fard*df-neard*dn)/(neard-fard);
 	proj[14] = ((df-dn)*fard*neard)/(neard-fard);
-	
+
 	proj[3] = 0;
 	proj[7] = 0;
 	proj[11] = -1;
@@ -1534,7 +1646,7 @@ void Matrix4x4_CM_Projection_Inf(float *proj, float fovx, float fovy, float near
 	proj[10] = -1  * ((float)(1<<21)/(1<<22));
 	proj[14] = -2*neard;
 #endif
-	
+
 	proj[3] = 0;
 	proj[7] = 0;
 	proj[11] = -1;
@@ -1566,7 +1678,7 @@ void Matrix4x4_CM_Projection2(float *proj, float fovx, float fovy, float neard)
 	proj[6] = 0;
 	proj[10] = -1  * nudge;
 	proj[14] = -2*neard * nudge;
-	
+
 	proj[3] = 0;
 	proj[7] = 0;
 	proj[11] = -1;
@@ -1590,7 +1702,7 @@ void Matrix4x4_CM_Orthographic(float *proj, float xmin, float xmax, float ymin, 
 	proj[6] = 0;
 	proj[10] = -2/(zfar-znear);
 	proj[14] = -(zfar+znear)/(zfar-znear);
-	
+
 	proj[3] = 0;
 	proj[7] = 0;
 	proj[11] = 0;
@@ -1613,7 +1725,7 @@ void Matrix4x4_CM_OrthographicD3D(float *proj, float xmin, float xmax, float yma
 	proj[6] = 0;
 	proj[10] = 1/(znear-zfar);
 	proj[14] = znear/(znear-zfar);
-	
+
 	proj[3] = 0;
 	proj[7] = 0;
 	proj[11] = 0;
@@ -1948,7 +2060,7 @@ void Matrix4x4_CM_UnProject(const vec3_t in, vec3_t out, const vec3_t viewangles
 		if (v[2] >= 1)
 			v[2] = 0.999999;
 
-		Matrix4x4_CM_Transform4(proj, v, tempv); 
+		Matrix4x4_CM_Transform4(proj, v, tempv);
 
 		out[0] = tempv[0]/tempv[3];
 		out[1] = tempv[1]/tempv[3];
@@ -1976,7 +2088,7 @@ qboolean Matrix4x4_CM_Project (const vec3_t in, vec3_t out, const vec3_t viewang
 		v[2] = in[2];
 		v[3] = 1;
 
-		Matrix4x4_CM_Transform4(modelview, v, tempv); 
+		Matrix4x4_CM_Transform4(modelview, v, tempv);
 		Matrix4x4_CM_Transform4(proj, tempv, v);
 
 		v[0] /= v[3];
@@ -2026,7 +2138,7 @@ vec_t QDECL VectorNormalize2 (const vec3_t v, vec3_t out)
 	{
 		VectorClear (out);
 	}
-		
+
 	return length;
 }
 float ColorNormalize (const vec3_t in, vec3_t out)
@@ -2066,41 +2178,117 @@ void MakeNormalVectors (const vec3_t forward, vec3_t right, vec3_t up)
 #ifdef TEMPORALCORTEX
 void QDECL EulerToQuaternion(const vec3_t in, vec4_t out)
 {
-	float		angle;
-	float		sr, sp, sy, cr, cp, cy;
+	float c1 = cos(DEG2RAD(in[YAW])/2);
+	float s1 = sin(DEG2RAD(in[YAW])/2);
+	float c2 = cos(DEG2RAD(in[PITCH])/2);
+	float s2 = sin(DEG2RAD(in[PITCH])/2);
+	float c3 = cos(DEG2RAD(in[ROLL])/2);
+	float s3 = sin(DEG2RAD(in[ROLL])/2);
+	float c1c2 = c1*c2;
+	float s1s2 = s1*s2;
+	out[0] = c1c2*c3 - s1s2*s3;
+	out[1] = c1c2*s3 + s1s2*c3;
+	out[2] = s1*c2*c3 + c1*s2*s3;
+	out[3] = c1*s2*c3 - s1*c2*s3;
 
-	angle = in[2] * 0.5f;
-	sy = sin(angle);
-	cy = cos(angle);
-	angle = in[1] * 0.5f;
-	sp = sin(angle);
-	cp = cos(angle);
-	angle = in[0] * 0.5f;
-	sr = sin(angle);
-	cr = cos(angle);
+	//Con_DPrintf("euler->quaternion X=%lf Y=%lf Z=%lf: W=%lf X=%lf Y=%lf Z=%lf\n", in[0], in[1], in[2], out[0], out[1], out[2], out[3]);
+}
 
-	out[0] = cr*cp*cy+sr*sp*sy; // W
-	out[1] = sr*cp*cy-cr*sp*sy; // X
-	out[2] = cr*sp*cy+sr*cp*sy; // Y
-	out[3] = cr*cp*sy-sr*sp*cy; // Z
+void QDECL EulerToAxisAngle(const vec3_t in, vec4_t out, const vec3_t axis, float ang)
+{
+	float norm;
+
+	float x = DEG2RAD(in[PITCH]);
+	float y = DEG2RAD(in[YAW]);
+	float z = DEG2RAD(in[ROLL]);
+
+	float sroll = sin(z * 0.5f);
+	float croll = cos(z * 0.5f);
+	float syaw = sin(y * 0.5f);
+	float cyaw = cos(y * 0.5f);
+	float spitch = sin(x * 0.5f);
+	float cpitch = cos(x * 0.5f);
+
+	float w = croll*cyaw*cpitch - sroll*syaw*spitch;
+
+	out[0] = sroll*syaw*cpitch + croll*cyaw*spitch;
+	out[1] = croll*syaw*cpitch - sroll*cyaw*spitch;
+	out[2] = sroll*cyaw*cpitch + croll*syaw*spitch;
+	out[3] = RAD2DEG(2.0f * acos(w));
+
+	out[0] += axis[0] * DEG2RAD(ang);
+	out[1] += axis[1] * DEG2RAD(ang);
+	out[2] += axis[2] * DEG2RAD(ang);
+	out[3] += ang;
+
+	norm = out[0]*out[0]+out[1]*out[1]+out[2]*out[2];
+
+	if (norm < 0.001f)
+	{
+		out[0] = 1.0f;
+		out[1] = out[2] = 0.0f;
+	}
+	else
+	{
+		norm = sqrt(norm);
+	}
+
+	out[0] /= norm;
+	out[1] /= norm;
+	out[2] /= norm;
+
+	//Con_DPrintf("euler->axisangle X=%lf Y=%lf Z=%lf: X=%lf Y=%lf Z=%lf W=%lf\n", in[0], in[1], in[2], out[0], out[1], out[2], out[3]);
+}
+
+void QDECL AxisAngleToEuler(const vec4_t in, vec3_t out)
+{
+	float w, x, y, z;
+
+	x = in[0];
+	y = in[1];
+	z = in[2];
+	w = in[3];
+
+	float s = sin(DEG2RAD(w));
+	float c = cos(DEG2RAD(w));
+	float t = 1 - c;
+
+	if ((x*y*t + z*s) > 0.998f)
+		return;
+
+	if ((x*y*t + z*s) < -0.998f)
+		return;
+
+	out[YAW] = RAD2DEG(atan2(y * s - x * z * t , 1 - (y*y+ z*z) * t));
+	out[PITCH] = RAD2DEG(asin(x * y * t + z * s));
+	out[ROLL] = RAD2DEG(atan2(x * s - y * z * t , 1 - (x*x + z*z) * t));
+
+	//Con_DPrintf("axisangle->euler X=%f Y=%f Z=%f W=%f: Pitch=%f Yaw=%f Roll=%f\n", x, y, z, w, out[PITCH], out[YAW], out[ROLL]);
 }
 
 void QDECL QuaternionToEuler(const vec4_t in, vec3_t out)
 {
-	float sp = 2.0f * (in[0]*in[1] - in[2]*in[3]);
+	float w = in[0];
+	float x = in[1];
+	float y = in[2];
+	float z = in[3];
 
-	if (fabs(sp) > 0.9999f) // gimbal lock
-	{
-		Con_DPrintf("QuaternionToEuler: Fixing up detected gimbal lock case\n");
-		out[0] = RAD2DEG((M_PI / 2) * sp);
-		out[1] = RAD2DEG(atan2(-in[1]*in[3] + in[0]*in[2], 0.5f - in[2]*in[2] - in[3]*in[3]));
-		out[2] = 0;
-	}
-	else
-	{
-		out[0] = RAD2DEG(asin(sp));
-		out[1] = RAD2DEG(atan2(in[1]*in[3] + in[0]*in[2], 0.5f - in[1]*in[1] - in[2]*in[2]));
-		out[2] = RAD2DEG(atan2(in[1]*in[2] + in[0]*in[3], 0.5f - in[1]*in[1] - in[3]*in[3]));
-	}
+	float sqx, sqy, sqz;
+	float test = x*y + z*w;
+
+	if (test > 0.449f)
+		return;
+	if (test < -0.449f)
+		return;
+
+	sqx = x*x;
+	sqy = y*y;
+	sqz = z*z;
+
+	out[YAW] = RAD2DEG(atan2(2*y*w-2*x*z , 1 - 2*sqy - 2*sqz));
+	out[PITCH] = RAD2DEG(asin(2 * test));
+	out[ROLL] = RAD2DEG(atan2(2*x*w-2*y*z , 1 - 2*sqx - 2*sqz));
+
+	//Con_DPrintf("quaternion->euler W=%f X=%f Y=%f Z=%f: Pitch=%f Yaw=%f Roll=%f\n", w, x, y, z, out[PITCH], out[YAW], out[ROLL]);
 }
 #endif
