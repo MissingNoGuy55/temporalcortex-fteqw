@@ -3810,7 +3810,7 @@ void SV_ChangeTimePeriod( int bspindex )
 			for ( i = 0; i < sv.allocated_client_slots; i++ )
 			{
 				q2ed = svs.clients[i].q2edict;
-				q2ed->bspnum = bspindex;
+				ge->ChangeTimePeriod_Ent(q2ed, bspindex);
 			}
 
 			track = q2WorldEdict->s.sound;
