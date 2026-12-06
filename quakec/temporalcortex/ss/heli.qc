@@ -49,7 +49,6 @@ void()	heli_stand16	=	[	$idle16,	heli_stand1		] {};
 .float mount_distance;
 .float death_explosion_time;
 .float death_explosion_stage;
-.float rotor_oldangle;
 
 const float SF_ROTOR_START_INACTIVE = 1;
 const float SF_ROTOR_TAIL_ROTOR = 2;
@@ -209,7 +208,7 @@ void() heli_flight =
 	dt = time-self.starttime;
 	self.starttime = time;
 
-	makevectors(self.angles + avel * 2 + adjust);
+	makevectors(self.angles + avel /* * 2 */ + adjust);
 
 	side = dotproduct(self.desiredfacedir, v_right);
 	if (side < 0)
@@ -225,8 +224,8 @@ void() heli_flight =
 
 	avel_y *= 0.98;
 
-	makevectors(self.angles + avel * 1 + adjust);
-	estimate = self.origin + self.velocity * 2 + v_up * self.force * HELI_FLIGHT_STATIC_POWER - HELI_FLIGHT_ADJUST;
+	makevectors(self.angles + avel /* * 1 */ + adjust);
+	estimate = self.origin + self.velocity /* * 2 */ + v_up * self.force * HELI_FLIGHT_STATIC_POWER - HELI_FLIGHT_ADJUST;
 
 	makevectors(self.angles + adjust);
 
@@ -344,7 +343,7 @@ void() heli_flight_mesh =
 	avel_x *= -1;
 	ang_x *= -1;
 
-	makevectors(ang + avel * 2 + adjust);
+	makevectors(ang + avel /* * 2 */ + adjust);
 
 	side = dotproduct(self.desiredfacedir, v_right);
 	if (side < 0)
@@ -360,8 +359,8 @@ void() heli_flight_mesh =
 
 	avel_y *= 0.98;
 
-	makevectors(ang + avel * 1 + adjust);
-	estimate = self.origin + vel * 2 + v_up * self.force * HELI_FLIGHT_STATIC_POWER - HELI_FLIGHT_ADJUST;
+	makevectors(ang + avel /* * 1 */ + adjust);
+	estimate = self.origin + vel /* * 2 */ + v_up * self.force * HELI_FLIGHT_STATIC_POWER - HELI_FLIGHT_ADJUST;
 
 	makevectors(ang + adjust);
 
@@ -709,34 +708,21 @@ float(entity toplayer, float fl) SendHeli =
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		WriteCoord (MSG_ENTITY, self.velocity_x);
-		WriteCoord (MSG_ENTITY, self.velocity_y);
-		WriteCoord (MSG_ENTITY, self.velocity_z);
+		WriteShort (MSG_ENTITY, self.velocity_x*(128/256));
+		WriteShort (MSG_ENTITY, self.velocity_y*(128/256));
+		WriteShort (MSG_ENTITY, self.velocity_z*(128/256));
 	}
 	if (fl & SENDFLAG_AVELOCITY)
 	{
-		WriteCoord (MSG_ENTITY, self.avelocity_x);
-		WriteCoord (MSG_ENTITY, self.avelocity_y);
-		WriteCoord (MSG_ENTITY, self.avelocity_z);
+		WriteShort (MSG_ENTITY, self.avelocity_x*(256/360));
+		WriteShort (MSG_ENTITY, self.avelocity_y*(256/360));
+		WriteShort (MSG_ENTITY, self.avelocity_z*(256/360));
 	}
 
 	if (fl & SENDFLAG_MODEL)
 		WriteString (MSG_ENTITY, self.model);
 	if (fl & SENDFLAG_MODELINDEX)
 		WriteLong (MSG_ENTITY, self.modelindex);
-
-	if (fl & SENDFLAG_MINS)
-	{
-		WriteCoord (MSG_ENTITY, self.mins_x);
-		WriteCoord (MSG_ENTITY, self.mins_y);
-		WriteCoord (MSG_ENTITY, self.mins_z);
-	}
-	if (fl & SENDFLAG_MAXS)
-	{
-		WriteCoord (MSG_ENTITY, self.maxs_x);
-		WriteCoord (MSG_ENTITY, self.maxs_y);
-		WriteCoord (MSG_ENTITY, self.maxs_z);
-	}
 
 	WriteEntity (MSG_ENTITY, self.owner);
 
@@ -787,7 +773,6 @@ void() func_helicopter =
 	self.goalspeed = 0;
 	self.death_explosion_time = 0;
 	self.death_explosion_stage = 0;
-	self.rotor_oldangle = 0;
 	self.lastangleupdate = self.angles;
 
 	self.starttime = time;
@@ -798,9 +783,7 @@ void() func_helicopter =
 void() heli_rotor_update_angle =
 {
 	local float td;
-	local vector ad, newang;
-
-	self.rotor_oldangle += frametime * 100;
+	local vector newang;
 
 	//dprint ("self.goalentity.angles: ");
 	//dprint (vtos(self.goalentity.angles));
@@ -810,14 +793,9 @@ void() heli_rotor_update_angle =
 	self.starttime = time;
 
 	makevectors(self.owner.angles);
-	ad = crossproduct(v_forward, v_right);
 
-	newang = vectoangles(self.owner.origin - self.origin) + '90 0 0';
-	newang_x *= autocvar (r_meshpitch, -1);
-	self.angles = newang - (self.angles - self.lastangleupdate);
-	self.angles += v_right * 5;
-
-	self.lastangleupdate = self.angles;
+	newang = rotatequaternion(self.angles, self.origin, v_right, td);
+	self.angles = newang;
 
 	//dprint("self.angles: ");
 	//dprint(vtos(self.angles));
@@ -838,7 +816,7 @@ void() heli_rotor_think =
 
 	heli_rotor_update_angle ();
 
-	self.nextthink = time + frametime;
+	self.nextthink = time;
 };
 
 void() heli_rotor_find =
@@ -1158,7 +1136,6 @@ void() monster_army_helicopter =
 	self.goalspeed = 0;
 	self.death_explosion_time = 0;
 	self.death_explosion_stage = 0;
-	self.rotor_oldangle = 0;
 
 	self.starttime = time;
 	self.SendEntity = SendHeli;

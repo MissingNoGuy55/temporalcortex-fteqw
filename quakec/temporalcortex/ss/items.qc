@@ -816,6 +816,8 @@ void() grappling_hook_touch =
 };
 
 /*QUAKED item_grappling_hook (0 .5 .8) (-16 -16 0) (16 16 32)
+The grappling hook item. Normally spawns on the player, so this should
+rarely ever need to be used.
 */
 
 void() item_grappling_hook =
@@ -1729,7 +1731,7 @@ void() item_artifact_incendiary_ammo =
 	StartItem ();
 };
 
-/*QUAKED item_artifact_slowmo (0 .5 .8) (-16 -16 -24) (16 16 32)
+/*QUAKED item_artifact_slowmo (0 .5 .8) (-16 -16 0) (16 16 56)
 */
 void() item_artifact_slowmo =
 {
@@ -1741,15 +1743,15 @@ void() item_artifact_slowmo =
 
 	self.touch = powerup_touch;
 
-	precache_model ("progs/quaddama.mdl");
+	precache_model ("progs/items/slowmo.mdl");
 	precache_sound ("items/protect.wav");
 	precache_sound ("items/damage2.wav");
 	precache_sound ("items/damage3.wav");
 	self.noise = "items/protect.wav";
-	setmodel (self, "progs/quaddama.mdl");
+	setmodel (self, "progs/items/slowmo.mdl");
 	self.netname = "Slowmo";
 	self.items2 = IT2_SLOWMO;
-	setsize (self, '-16 -16 -24', '16 16 32');
+	setsize (self, '-16 -16 0', '16 16 56');
 	StartItem ();
 };
 

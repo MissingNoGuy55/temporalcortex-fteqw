@@ -17,7 +17,9 @@ float() RocketProject =
 	//Do the trail thing, if possible.
 	trailparticles(particleeffectnum("tr_rocket"), self, self.origin, oldorg);
 
+#ifndef TEMPORALCORTEX
 	dynamiclight_add(self.origin, 400, '1 1 0');
+#endif
 	return PREDRAW_AUTOADD;
 };
 
@@ -124,20 +126,18 @@ nonstatic void(float isnew) ParseBulletClass =
 		self.source_x = readcoord();
 		self.source_y = readcoord();
 		self.source_z = readcoord();
-
-		self.origin = self.source;
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
-		self.angles_x = (readshort()*360)/256;
-		self.angles_y = (readshort()*360)/256;
+		self.angles_x = (readbyte()*360)/256;
+		self.angles_y = (readbyte()*360)/256;
 		self.angles_z = 0;
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		self.velocity_x = readcoord();
-		self.velocity_y = readcoord();
-		self.velocity_z = readcoord();
+		self.velocity_x = readchar()*128;
+		self.velocity_y = readchar()*128;
+		self.velocity_z = readchar()*128;
 	}
 	if (fl & SENDFLAG_MODELINDEX)
 	{
@@ -145,9 +145,7 @@ nonstatic void(float isnew) ParseBulletClass =
 	}
 
 	ent = readentitynum ();
-
-	if (!self.owner)
-		self.owner = findentity (world, entnum, ent);
+	self.owner = findentity (world, entnum, ent);
 
 	self.drawmask = MASK_NORMAL;	//general view.
 	self.predraw = BulletProject;
@@ -195,26 +193,8 @@ nonstatic void(float isnew) ParseWeaponClass =
 		setmodel(self, readstring());
 	}
 
-	if (fl & SENDFLAG_MINS)
-	{
-		lastmin_x = readcoord();
-		lastmin_y = readcoord();
-		lastmin_z = readcoord();
-	}
-	if (fl & SENDFLAG_MAXS)
-	{
-		lastmax_x = readcoord();
-		lastmax_y = readcoord();
-		lastmax_z = readcoord();
-	}
-
-	if ((fl & SENDFLAG_MINS) && (fl & SENDFLAG_MAXS))
-		setsize (self, lastmin, lastmax);
-
 	ent = readentitynum ();
-
-	if (!self.owner)
-		self.owner = findentity (world, entnum, ent);
+	self.owner = findentity (world, entnum, ent);
 
 	self.drawmask = MASK_NORMAL;	//general view.
 	self.predraw = WeaponProject;
@@ -226,6 +206,7 @@ float() GrapplingHookProject =
 
 	oldorg = self.origin;
 	hook_owner_pos = hook_owner.origin;
+	self.origin = self.source + self.velocity * (time - self.starttime);
 
 	dynamiclight_add (self.origin, 60, '1 1 1');
 	drawline3d (2, hook_owner_pos, self.origin, '0.25 0.25 0.25', 1.0);
@@ -252,9 +233,9 @@ nonstatic void(float isnew) ParseGrapplingHookClass =
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
-		self.angles_x = readshort()*(360/256);	//not really needed for ourselves, but useful when its showing a different player.
-		self.angles_y = readshort()*(360/256);
-		self.angles_z = readshort()*(360/256);
+		self.angles_x = readbyte()*(360/256);	//not really needed for ourselves, but useful when its showing a different player.
+		self.angles_y = readbyte()*(360/256);
+		self.angles_z = readbyte()*(360/256);
 
 		self.angles_x*=autocvar(r_meshpitch,-1);
 		makevectors(self.angles);
@@ -262,15 +243,32 @@ nonstatic void(float isnew) ParseGrapplingHookClass =
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		self.velocity_x = readcoord();
-		self.velocity_y = readcoord();
-		self.velocity_z = readcoord();
+		self.velocity_x = readshort()*8;
+		self.velocity_y = readshort()*8;
+		self.velocity_z = readshort()*8;
+	}
+	if (fl & SENDFLAG_AVELOCITY)
+	{
+		self.avelocity_x = readshort()*8;
+		self.avelocity_y = readshort()*8;
+		self.avelocity_z = readshort()*8;
+	}
+
+	if (fl & SENDFLAG_MINS)
+	{
+		self.mins_x = readshort()*8;
+		self.mins_y = readshort()*8;
+		self.mins_z = readshort()*8;
+	}
+	if (fl & SENDFLAG_MAXS)
+	{
+		self.maxs_x = readshort()*8;
+		self.maxs_y = readshort()*8;
+		self.maxs_z = readshort()*8;
 	}
 
 	ent = readentitynum();
 	hook_owner = findentity (world, entnum, ent);
-
-	setorigin (self, self.source);
 
 	setmodelindex(self, self.modelindex);
 	self.drawmask = MASK_NORMAL;	//general view.
@@ -326,24 +324,6 @@ nonstatic void(float isnew) ParseGrenadeClass =
 	if (fl & SENDFLAG_MODELINDEX)
 	{
 		setmodelindex (self, readlong());
-	}
-
-	if (fl & SENDFLAG_MINS)
-	{
-		lastmin_x = readcoord();
-		lastmin_y = readcoord();
-		lastmin_z = readcoord();
-	}
-	if (fl & SENDFLAG_MAXS)
-	{
-		lastmax_x = readcoord();
-		lastmax_y = readcoord();
-		lastmax_z = readcoord();
-	}
-
-	if (fl & (SENDFLAG_MINS | SENDFLAG_MAXS))
-	{
-		setsize (self, lastmin, lastmax);
 	}
 
 	setorigin (self, self.source);

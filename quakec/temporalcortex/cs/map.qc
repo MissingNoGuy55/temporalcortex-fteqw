@@ -38,7 +38,12 @@ void() spawn_trigger_push =
 
 void() spawn_worldspawn =
 {
+#ifdef TEMPORALCORTEX
+	if (getworldtimeperiod() == 0)
+		levelname = self.message;
+#else
 	levelname = self.message;
+#endif
 	remove(self);
 };
 

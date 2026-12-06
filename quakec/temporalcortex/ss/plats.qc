@@ -371,6 +371,7 @@ const float SF_TRACKTRAIN_FIXED_ORIENTATION = 2;
 const float SF_TRACKTRAIN_UNBLOCKABLE = 4;
 
 .vector goalangle;
+.float wheels;
 
 void() tracktrain_blocked =
 {
@@ -390,47 +391,54 @@ void() tracktrain_use =
 	tracktrain_next();
 };
 
-void() tracktrain_adjust_angle =
+void(float num) tracktrain_adjust_angle =
 {
 	local float td;
-	local float dot;
-
-	makevectors(self.angles);
-
-	vectorvectors(self.goalentity.origin - self.origin);
-	dot = dotproduct(v_forward, v_right);
+	local float dot, dest, dist, pathdist;
+	local vector dir;
 
 	if (!(self.spawnflags & SF_TRACKTRAIN_FIXED_ORIENTATION))
 	{
-		td = time - self.starttime;
-		self.starttime = time;
+		makevectors(self.angles);
+		dir = normalize(self.goalentity.origin - self.origin);
+		dot = -dotproduct(dir, v_right);
 
-		if (self.style == 0)	// Missi: Instantly at path_corner entities (2026.1.24)
+		if (dot > 0.001)
 		{
-			self.angles = self.goalangle;
-		}
-		if (self.style == 1)	// Missi: Linear blend (2026.1.24)
-		{
-			self.angles += v_right * dot;
-		}
+			td = time - self.starttime;
+			self.starttime = time;
 
-		if (self.spawnflags & SF_TRACKTRAIN_NO_PITCH)
-			self.angles_x = 0;
-		else
-			self.angles_x = self.angles_x * -1;
+			if (self.style == 0)	// Missi: Instantly at path_corner entities (2026.1.24)
+			{
+				self.angles = self.goalangle;
+			}
+			else if (self.style == 1) // Missi: Linear blend (2026.1.24)
+			{
+				self.angles += dir * (dot + td);
+			}
+			else if (self.style == 2) // Missi: Ease in/out (2026.1.24)
+			{
+				if (!self.oldorigin)
+					self.oldorigin = self.goalentity.origin - self.origin;
 
-		//dprint("dist(\"");
-		//dprint(self.targetname);
-		//dprint("\"): ");
-		//dprint(ftos(dot));
-		//dprint("\n");
-		//dprint("self.angles: ");
-		//dprint(vtos(self.angles));
-		//dprint("\n");
+				dist = vlen(self.goalentity.origin - self.origin);
+				pathdist = vlen(self.oldorigin);
+
+				if (dist < (pathdist - self.wheels))
+					self.angles += dir * (dot + td);
+			}
+
+			if (self.spawnflags & SF_TRACKTRAIN_NO_PITCH)
+				self.angles_x = 0;
+			else
+				self.angles_x *= autocvar(r_meshpitch, -1);
+
+			self.source = self.origin;
+			self.SendFlags = FULLSEND;
+
+			self.thinkfuncs_times[num] = self.ltime;
+		}
 	}
-
-	self.think = tracktrain_adjust_angle;
-	self.nextthink = self.ltime;
 };
 
 void() tracktrain_wait =
@@ -443,20 +451,22 @@ void() tracktrain_wait =
 	else
 		self.nextthink = self.ltime + frametime;
 
+	AddThinkFunctionToEntity (self, tracktrain_adjust_angle, time);
 	self.think = tracktrain_next;
 };
 
 void() tracktrain_next =
 {
-	local entity	targ, targ2;
+	local entity targ, targ2;
 
 	targ = find (world, targetname, self.target);
 	self.target = targ.target;
 
+	self.source = self.origin;
+	self.SendFlags |= SENDFLAG_ORIGIN | SENDFLAG_ANGLES;
+
 	if (!self.target)
-	{
 		return;
-	}
 
 	if (targ.wait)
 		self.wait = targ.wait;
@@ -468,22 +478,19 @@ void() tracktrain_next =
 	if (targ.speed)
 		self.speed = targ.speed;
 
+	self.goalentity = targ2;
+
 	sound (self, CHAN_VOICE, self.noise1, 1, ATTN_NORM);
 
+	self.oldorigin = VEC_ORIGIN;
+
+	AddThinkFunctionToEntity (self, tracktrain_adjust_angle, time);
 	SUB_CalcMove (targ2.origin, self.speed, tracktrain_wait);
-};
-
-void(float num) TransmitPlat =
-{
-	self.source = self.origin;
-
-	self.SendFlags = FULLSEND;
-	self.thinkfuncs_times[num] = time;
 };
 
 void() tracktrain_find =
 {
-	local entity	targ, targ2;
+	local entity targ, targ2;
 
 	targ = find (world, targetname, self.target);
 	targ2 = find (world, targetname, targ.target);
@@ -506,7 +513,8 @@ void() tracktrain_find =
 		sound (self, CHAN_VOICE, self.noise, 1, ATTN_NORM, 100, SOUNDFLAG_FOLLOW);
 	}
 
-	AddThinkFunctionToEntity(self, TransmitPlat, time);
+	// AddThinkFunctionToEntity(self, tracktrain_adjust_angle, self.ltime);
+	// AddThinkFunctionToEntity(self, TransmitPlat, self.ltime);
 };
 
 float(entity toplayer, float fl) SendPlat =
@@ -533,21 +541,19 @@ float(entity toplayer, float fl) SendPlat =
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		WriteCoord (MSG_ENTITY, self.velocity_x);
-		WriteCoord (MSG_ENTITY, self.velocity_y);
-		WriteCoord (MSG_ENTITY, self.velocity_z);
+		WriteShort (MSG_ENTITY, self.velocity_x*(128/256));
+		WriteShort (MSG_ENTITY, self.velocity_y*(128/256));
+		WriteShort (MSG_ENTITY, self.velocity_z*(128/256));
 	}
 	if (fl & SENDFLAG_AVELOCITY)
 	{
-		WriteCoord (MSG_ENTITY, self.avelocity_x);
-		WriteCoord (MSG_ENTITY, self.avelocity_y);
-		WriteCoord (MSG_ENTITY, self.avelocity_z);
+		WriteShort (MSG_ENTITY, self.avelocity_x*(256/360));
+		WriteShort (MSG_ENTITY, self.avelocity_y*(256/360));
+		WriteShort (MSG_ENTITY, self.avelocity_z*(256/360));
 	}
 
-	if (fl & SENDFLAG_MODEL)
-		WriteString (MSG_ENTITY, self.model);
-
-	WriteEntity (MSG_ENTITY, self.owner);
+	if (fl & SENDFLAG_MODELINDEX)
+		WriteShort (MSG_ENTITY, self.modelindex);
 
 	return TRUE;
 };
@@ -596,6 +602,9 @@ void() func_tracktrain =
 	if (!self.style)
 		self.style = 0;
 
+	if (!self.wheels)
+		self.wheels = 1;
+
 // start trains on the second frame, to make sure their targets have had
 // a chance to spawn
 	self.nextthink = self.ltime + 0.1;
@@ -604,7 +613,7 @@ void() func_tracktrain =
 	self.starttime = time;
 	self.source = self.origin;
 	self.SendEntity = SendPlat;
-
+	self.SendFlags = FULLSEND;
 };
 
 /*QUAKED path_track (1 0.5 0) (-8 -8 -8) (8 8 8)

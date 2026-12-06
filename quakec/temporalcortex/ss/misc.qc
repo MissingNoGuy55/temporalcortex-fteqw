@@ -787,6 +787,9 @@ void() misc_model =
 	setorigin (self, self.origin);
 };
 
+// Missi: This function adds a think function to an entity's "thinkfuncs" fields.
+// If the function already exists, the time is updated on the function, so
+// duplicate think functions are not possible (2026.12.4)
 void(entity ent, void(float num) func, float nextthink) AddThinkFunctionToEntity =
 {
 	local float i;
@@ -794,11 +797,17 @@ void(entity ent, void(float num) func, float nextthink) AddThinkFunctionToEntity
 	if (!ent || !func)
 		return;
 
-	for (i = 0; i < 256; i++)
+	for (i = 0; i < MAX_THINKFUNCS; i++)
 	{
 		if (ent.thinkfuncs[i] == func)
+		{
+			// Missi: If we already have the function we're trying to add,
+			// just update the time and bail. (2026.12.4)
+			ent.thinkfuncs_times[i] = nextthink;
 			return;
+		}
 
+		// Missi: Otherwise, go for the first empty space (2026.12.4)
 		if (!ent.thinkfuncs[i])
 			break;
 	}
@@ -814,7 +823,7 @@ void*(entity ent, void(float num) func) FindThinkFunctionFromEntity =
 	if (!ent || !func)
 		return __NULL__;
 
-	for (i = 0; i < 256; i++)
+	for (i = 0; i < MAX_THINKFUNCS; i++)
 	{
 		if (ent.thinkfuncs[i] == func)
 			return ent.thinkfuncs[i];

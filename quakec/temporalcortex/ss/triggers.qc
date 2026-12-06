@@ -12,6 +12,10 @@ void() trigger_reactivate =
 float	SPAWNFLAG_NOMESSAGE = 1;
 float	SPAWNFLAG_NOTOUCH = 1;
 
+#ifdef TEMPORALCORTEX
+float	SPAWNFLAG_NO_WARP_EFFECT = 2;
+#endif
+
 // the wait time has passed, so set back up for another activation
 void() multi_wait =
 {
@@ -522,12 +526,15 @@ void() trigger_timetravel_think =
 				//dprint(ftos(vlen((self.absmax - self.absmin) * 0.5)));
 				//dprint("\n");
 
-				WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
-				WriteShort (MSG_MULTICAST, 17);
-				WriteString (MSG_MULTICAST, "timetravel_spinup");
-				WriteFloat(MSG_MULTICAST, self.transport_time);
+				if (!(self.spawnflags & SPAWNFLAG_NO_WARP_EFFECT))
+				{
+					WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
+					WriteShort (MSG_MULTICAST, 17);
+					WriteString (MSG_MULTICAST, "timetravel_spinup");
+					WriteFloat(MSG_MULTICAST, self.transport_time);
 
-				multicast(VEC_ORIGIN, MULTICAST_ALL);
+					multicast(VEC_ORIGIN, MULTICAST_ALL);
+				}
 
 				if (vlen(foundent.origin - org) > vlen((self.absmax - self.absmin) * 0.5))
 				{
@@ -536,10 +543,13 @@ void() trigger_timetravel_think =
 					bprint(foundent.classname);
 					bprint(" left the time travel volume.\n");
 
-					WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
-					WriteShort (MSG_MULTICAST, 19);
-					WriteString (MSG_MULTICAST, "timetravel_cooldown");
-					WriteFloat (MSG_MULTICAST, time + 5);
+					if (!(self.spawnflags & SPAWNFLAG_NO_WARP_EFFECT))
+					{
+						WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
+						WriteShort (MSG_MULTICAST, 19);
+						WriteString (MSG_MULTICAST, "timetravel_cooldown");
+						WriteFloat (MSG_MULTICAST, time + 5);
+					}
 
 					multicast(VEC_ORIGIN, MULTICAST_ALL);
 				}
@@ -561,16 +571,14 @@ void() trigger_timetravel_restore_touch =
 
 void() trigger_timetravel_touch =
 {
-	if (other.classname == "trigger_timetravel")
-		return;		// Missi: Cannot transport other volumes (2026.11.29)
-
 	if (self.spawnflags & PLAYER_ONLY)
 	{
 		if (other.classname != "player")
 			return;
 	}
 
-	dprint ("classname: ", other.classname, "\n");
+	if (other.classname == "trigger_timetravel")
+		return;		// Missi: Cannot transport other volumes (2026.11.29)
 
 	//dprint ("prepping for transport...\n");
 
@@ -604,13 +612,16 @@ void() trigger_timetravel_touch =
 
 		timeperiod_change(self.target_bspnum);
 
-		WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
-		WriteShort (MSG_MULTICAST, 19);
-		WriteString (MSG_MULTICAST, "timetravel_cooldown");
+		if (!(self.spawnflags & SPAWNFLAG_NO_WARP_EFFECT))
+		{
+			WriteByte (MSG_MULTICAST, SVC_CGAMEPACKET);
+			WriteShort (MSG_MULTICAST, 19);
+			WriteString (MSG_MULTICAST, "timetravel_cooldown");
 
-		WriteFloat (MSG_MULTICAST, time + 5);
+			WriteFloat (MSG_MULTICAST, time + 5);
 
-		multicast(org, MULTICAST_PVS);
+			multicast(org, MULTICAST_PVS);
+		}
 
 		self.do_transport = false;
 		self.entities_in_volume = 0;
@@ -618,17 +629,11 @@ void() trigger_timetravel_touch =
 		self.touch = SUB_Null;
 		self.think = trigger_timetravel_restore_touch;
 
-		if (!self.wait)
-			self.nextthink = time + 5;
-		else
-			self.nextthink = time + self.wait;
+		self.nextthink = time + self.wait;
 	}
 	else
 	{
-		if (!self.delay)
-			self.transport_time = time + 5;
-		else
-			self.transport_time = time + self.delay;
+		self.transport_time = time + self.delay;
 
 		switch(other.classname)
 		{
@@ -645,7 +650,7 @@ void() trigger_timetravel_touch =
 			}
 		}
 
-		if (self.message != "")
+		if (self.message)
 		{
 			centerprint (other, self.message);
 			sound (other, CHAN_BODY, "misc/talk.wav", 1, ATTN_NORM);
@@ -661,8 +666,17 @@ void() trigger_timetravel_touch =
 	self.touch = SUB_Null;
 };
 
-/*QUAKED trigger_timetravel (.5 .5 .5) ? PLAYER_ONLY
-Any object touching this will be transported to the corresponding time period in the "delay" keyvalue.
+/*QUAKED trigger_timetravel (.5 .5 .5) ? PLAYER_ONLY NO_WARP_EFFECT
+choice "sounds"
+ (
+  (0,"no sound")
+  (1,"ratchet metal")
+ );
+}
+Time travel volumes allow MP players to change the time period if everyone is inside the volume after the
+delay keyvalue is triggered.
+"delay"		default 5
+"wait"		default	0.2
 */
 void() trigger_timetravel =
 {
@@ -673,6 +687,12 @@ void() trigger_timetravel =
 
 	if (!self.target_bspnum)
 		self.target_bspnum = 0;
+
+	if (!self.wait)
+		self.wait = 0.2;
+
+	if (!self.delay)
+		self.delay = 5;
 
 	self.touch = trigger_timetravel_touch;
 	self.think = trigger_timetravel_think;
@@ -912,6 +932,7 @@ void() SpawnRain =
 };
 
 /*QUAKED func_precipitation (.5 .5 .5) ?
+Variable-sized volume that spawns rain particles.
 */
 void() func_precipitation =
 {

@@ -106,10 +106,18 @@ nonstatic void() Movetype_Bounce =
 		else
 			self.velocity = self.velocity - (trace_plane_normal*self.velocity)*trace_plane_normal;	//vectorize the bounce vector, and multiply with the bounce value
 
+#ifdef TEMPORALCORTEX
+		// Missi: The original velocity check makes MOVETYPE_BOUNCE annoying to use for anything other than
+		// gibs or grenades, so I revised it (2026.12.3)
+		if (trace_plane_normal_z > 0.7 && vlen(self.velocity) < 0.001)
+#else
 		if (trace_plane_normal_z > 0.7 && self.velocity_z < 60)
+#endif
 		{
 			self.velocity = '0 0 0';
 			self.flags |= FL_ONGROUND;
+
+			dprint("setting onground...\n");
 		}
 	}
 	self.angles = self.angles + self.avelocity*td;

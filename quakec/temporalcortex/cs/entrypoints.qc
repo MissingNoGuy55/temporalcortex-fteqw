@@ -652,6 +652,7 @@ void(float width, float height, float do2d) CSQC_UpdateView =
 			{
 				warp_cooldown = false;
 				warp_update_time = time + 5;
+				cvar_set("tc_r_timetravel_warp_intensity", "0");
 			}
 
 			if (warp_cooldown)
@@ -663,6 +664,7 @@ void(float width, float height, float do2d) CSQC_UpdateView =
 			{
 				warp_spinup = false;
 				warp_update_time = time + 5;
+				cvar_set("tc_r_timetravel_warp_intensity", "1");
 			}
 
 			if (warp_spinup)

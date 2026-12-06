@@ -642,6 +642,8 @@ float RELATION_CIVILIAN_FUTURE_NEUTRAL	= ( RELATION_FAUNA );
 
 float curplayers;
 
+const float MAX_THINKFUNCS = 32;
+
 void(entity ent, void(float num) func, float nextthink) AddThinkFunctionToEntity;
 void*(entity ent, void(float num) func) FindThinkFunctionFromEntity;
 

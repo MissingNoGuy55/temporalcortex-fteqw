@@ -32,21 +32,21 @@ nonstatic void(float isnew) ParseHeliClass =
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
-		self.angles_x = (readshort()*360)/256;
-		self.angles_y = (readshort()*360)/256;
-		self.angles_z = (readshort()*360)/256;
+		self.angles_x = readshort()*(360/256);
+		self.angles_y = readshort()*(360/256);
+		self.angles_z = readshort()*(360/256);
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		self.velocity_x = readcoord();
-		self.velocity_y = readcoord();
-		self.velocity_z = readcoord();
+		self.velocity_x = readshort()*(256/128);
+		self.velocity_y = readshort()*(256/128);
+		self.velocity_z = readshort()*(256/128);
 	}
 	if (fl & SENDFLAG_AVELOCITY)
 	{
-		self.avelocity_x = readcoord();
-		self.avelocity_y = readcoord();
-		self.avelocity_z = readcoord();
+		self.avelocity_x = readshort()*(360/256);
+		self.avelocity_y = readshort()*(360/256);
+		self.avelocity_z = readshort()*(360/256);
 	}
 
 	if (fl & SENDFLAG_MODEL)
@@ -56,24 +56,6 @@ nonstatic void(float isnew) ParseHeliClass =
 	if (fl & SENDFLAG_MODELINDEX)
 	{
 		setmodelindex (self, readlong());
-	}
-
-	if (fl & SENDFLAG_MINS)
-	{
-		lastmin_x = readcoord();
-		lastmin_y = readcoord();
-		lastmin_z = readcoord();
-	}
-	if (fl & SENDFLAG_MAXS)
-	{
-		lastmax_x = readcoord();
-		lastmax_y = readcoord();
-		lastmax_z = readcoord();
-	}
-
-	if (fl & (SENDFLAG_MINS | SENDFLAG_MAXS))
-	{
-		setsize (self, lastmin, lastmax);
 	}
 
 	ent = readentitynum ();

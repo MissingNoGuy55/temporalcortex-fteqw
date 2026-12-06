@@ -355,6 +355,15 @@ TEMPORAL CORTEX BULLETS
 ==============================================================================
 */
 
+void(float num) bullet_fx_transmit =
+{
+	if (self.owner)
+		if (self.owner.items2 & IT2_INCENDIARY_AMMO)
+			trailparticles(particleeffectnum("tr_rocket"), self, self.origin, self.origin + v_forward * (100 * frametime));
+
+	self.thinkfuncs_times[num] = time;
+};
+
 void() bullet_think =
 {
 	local vector newvel;
@@ -378,17 +387,9 @@ void() bullet_think =
 	//dprint(ftos(self.bullet_damage));
 	//dprint("\n");
 
-	self.SendFlags |= (SENDFLAG_ORIGIN | SENDFLAG_ANGLES);
-
-	if (self.owner)
-		if (self.owner.items2 & IT2_INCENDIARY_AMMO)
-			trailparticles(particleeffectnum("tr_rocket"), self, self.origin, self.origin + v_forward * (100 * frametime));
-
 	//dprint("trace_fraction: ");
 	//dprint(ftos(trace_fraction));
 	//dprint("\n");
-
-	self.oldangles = self.angles;
 
 	self.nextthink = time;
 };
@@ -934,14 +935,14 @@ float(entity toplayer, float fl) SendBullet =
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
-		WriteShort (MSG_ENTITY, self.angles_x*(256/360));
-		WriteShort (MSG_ENTITY, self.angles_y*(256/360));
+		WriteByte (MSG_ENTITY, self.angles_x*(256/360));
+		WriteByte (MSG_ENTITY, self.angles_y*(256/360));
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		WriteCoord (MSG_ENTITY, self.velocity_x);
-		WriteCoord (MSG_ENTITY, self.velocity_y);
-		WriteCoord (MSG_ENTITY, self.velocity_z);
+		WriteChar (MSG_ENTITY, self.velocity_x/128);
+		WriteChar (MSG_ENTITY, self.velocity_y/128);
+		WriteChar (MSG_ENTITY, self.velocity_z/128);
 	}
 	if (fl & SENDFLAG_MODELINDEX)
 	{
@@ -1017,22 +1018,54 @@ float(entity toplayer, float fl) SendGrenade =
 #ifdef TEMPORALCORTEX
 float(entity toplayer, float fl) SendGrapplingHook =
 {
+	vector v;
+
+	v = self.source + self.velocity*(time-self.starttime);
+
 	WriteByte(MSG_ENTITY, CLASS_GRAPPLING_HOOK);
 	WriteLong(MSG_ENTITY, fl);
 
-	WriteCoord(MSG_ENTITY, self.origin_x);
-	WriteCoord(MSG_ENTITY, self.origin_y);
-	WriteCoord(MSG_ENTITY, self.origin_z);
-
-	WriteShort(MSG_ENTITY, self.angles_x*(256/360));
-	WriteShort(MSG_ENTITY, self.angles_y*(256/360));
-	WriteShort(MSG_ENTITY, self.angles_z*(256/360));
+	if (fl & SENDFLAG_ORIGIN)
+	{
+		WriteCoord(MSG_ENTITY, v_x);
+		WriteCoord(MSG_ENTITY, v_y);
+		WriteCoord(MSG_ENTITY, v_z);
+	}
+	if (fl & SENDFLAG_ANGLES)
+	{
+		WriteByte(MSG_ENTITY, self.angles_x*(256/360));
+		WriteByte(MSG_ENTITY, self.angles_y*(256/360));
+		WriteByte(MSG_ENTITY, self.angles_z*(256/360));
 	//WriteShort(MSG_ENTITY, self.angles_x*65535/360);	//we might get better precision if we were to writecoord some point ahead that it should pass through, but this is smaller and accurate enough.
 	//WriteShort(MSG_ENTITY, self.angles_y*65535/360);
+	}
 
-	WriteCoord(MSG_ENTITY, self.velocity_x);
-	WriteCoord(MSG_ENTITY, self.velocity_y);
-	WriteCoord(MSG_ENTITY, self.velocity_z);
+	if (fl & SENDFLAG_VELOCITY)
+	{
+		WriteShort(MSG_ENTITY, self.velocity_x/8);
+		WriteShort(MSG_ENTITY, self.velocity_y/8);
+		WriteShort(MSG_ENTITY, self.velocity_z/8);
+	}
+
+	if (fl & SENDFLAG_AVELOCITY)
+	{
+		WriteShort(MSG_ENTITY, self.avelocity_x/8);
+		WriteShort(MSG_ENTITY, self.avelocity_y/8);
+		WriteShort(MSG_ENTITY, self.avelocity_z/8);
+	}
+
+	if (fl & SENDFLAG_MINS)
+	{
+		WriteShort(MSG_ENTITY, self.mins_x/8);
+		WriteShort(MSG_ENTITY, self.mins_y/8);
+		WriteShort(MSG_ENTITY, self.mins_z/8);
+	}
+	if (fl & SENDFLAG_MAXS)
+	{
+		WriteShort(MSG_ENTITY, self.maxs_x/8);
+		WriteShort(MSG_ENTITY, self.maxs_y/8);
+		WriteShort(MSG_ENTITY, self.maxs_z/8);
+	}
 
 	WriteEntity(MSG_ENTITY, self.owner);
 
@@ -1086,8 +1119,12 @@ void(float damage, float ammotype, float speed, vector org, vector dir) shoot_bu
 
 	newbullet.source = newbullet.origin;
 	newbullet.starttime = time;
+
+	// Missi: You'd have to be insane to do this (2026.12.4)
 	newbullet.SendEntity = SendBullet;
 	newbullet.SendFlags = FULLSEND;
+
+	AddThinkFunctionToEntity(newbullet, bullet_fx_transmit, time);
 
 	makevectors(self.angles);
 };
@@ -3128,9 +3165,7 @@ void() hook_think =
 	//dprint(ftos(dist));
 	//dprint("\n");
 
-	self.SendFlags |= SENDFLAG_ORIGIN;
-	self.SendFlags |= SENDFLAG_ANGLES;
-	self.SendFlags |= SENDFLAG_VELOCITY;
+	self.SendFlags = FULLSEND;
 
 	if (player.flags & FL_ONGROUND)
 	{
@@ -3179,8 +3214,7 @@ void() hook_think =
 		}
 	}
 
-	self.think = hook_think;
-	self.nextthink = time + frametime;
+	self.nextthink = time;
 
 	//dprint("dist: ");
 	//dprint(ftos(dist));
@@ -3248,6 +3282,7 @@ void() hook_touch =
 		WriteCoord (MSG_BROADCAST, self.origin_z);
 	}
 
+	self.SendFlags = FULLSEND;
 };
 
 void(float speed, vector org, vector dir) shoot_grapple_hook =
@@ -3270,9 +3305,10 @@ void(float speed, vector org, vector dir) shoot_grapple_hook =
 
 	newhook.velocity = dir * speed;
 
-	newhook.source = newhook.origin;
-	newhook.SendEntity = SendGrapplingHook;
+	newhook.source = org;
 	newhook.starttime = time;
+	newhook.SendEntity = SendGrapplingHook;
+	newhook.SendFlags = FULLSEND;
 };
 
 /*
