@@ -419,8 +419,8 @@ and the extension fields are added on the end and can have extra vm-specific stu
 		comfieldfloat(tc_currentammotype, "Temporal Cortex: Current ammo type in use") \
 		comfieldentity(tc_weapons[256], "Temporal Cortex: List of player-owned weapons") \
 		comfieldfloat(tc_ammo[256], "Temporal Cortex: Entity ammo reserve") \
-		comfieldfunction(thinkfuncs[256], ".void(float num)", "Per-entity individual think functions. Use the \"runthinkfunctions\" builtin to parse this list.") \
-		comfieldfloat(thinkfuncs_times[256], "Per-entity individual think function times.")
+		comfieldfunction(thinkfuncs[32], ".void(float num)", "Per-entity individual think functions. Use the \"runthinkfunctions\" builtin to parse this list.") \
+		comfieldfloat(thinkfuncs_times[32], "Per-entity individual think function times.")
 
 
 	#define csextqcfieldstemporalcortex \

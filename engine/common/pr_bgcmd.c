@@ -7062,114 +7062,58 @@ void QCBUILTIN PF_rotatevectorsbymatrix (pubprogfuncs_t *prinst, struct globalva
 }
 
 #ifdef TEMPORALCORTEX
-#if 0
-static void eulertoaxisangle(const vec3_t input, vec4_t dst)
+void QCBUILTIN PF_rotatequaternion(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
-	float angle;
+	float *frame = G_VECTOR(OFS_PARM0);
+	float *origin = G_VECTOR(OFS_PARM1);
+	float *axis = G_VECTOR(OFS_PARM2);
+	float ang = G_FLOAT(OFS_PARM3);
+	vec4_t framequat, axisquat;
+	vec3_t vret;
+	float mat44[16];
+	float ret[16];
 
-	// Missi: Division is slower; use mult instead of division here. (2026.11.3)
-	float c1 = cos((input[YAW] / 180.0f * M_PI) * 0.5f);
-	float s1 = sin((input[YAW] / 180.0f * M_PI) * 0.5f);
-	float c2 = cos((input[PITCH] / 180.0f * M_PI) * 0.5f);
-	float s2 = sin((input[PITCH] / 180.0f * M_PI) * 0.5f);
-	float c3 = cos((input[ROLL] / 180.0f * M_PI) * 0.5f);
-	float s3 = sin((input[ROLL] / 180.0f * M_PI) * 0.5f);
-	float c1c2 = c1*c2;
-	float s1s2 = s1*s2;
-	dst[0] =c1c2*c3 - s1s2*s3;
-	dst[1] =c1c2*s3 + s1s2*c3;
-	dst[2] =s1*c2*c3 + c1*s2*s3;
-	dst[3] =c1*s2*c3 - s1*c2*s3;
+	EulerToQuaternion(frame, framequat);
 
-	angle = 2 * acos(dst[0]);
-	dst[0] = angle;
-
-	float norm = dst[1]*dst[1]+dst[2]*dst[2]+dst[3]*dst[3];
-	if (norm < 0.001) { // when all euler angles are zero angle =0 so
-		// we can set axis to anything to avoid divide by zero
-		dst[1]=1;
-		dst[2]=dst[3]=0;
-	} else {
-		norm = sqrt(norm);
-		dst[1] /= norm;
-		dst[2] /= norm;
-		dst[3] /= norm;
-	}
-
-	printf("euler->axisangle %f %f %f: %f %f %f %f\n", input[0], input[1], input[2], dst[0], dst[1], dst[2], dst[3]);
-}
+#if 0
+	Con_DPrintf("PF_rotatequaternion (euler->quat):\nEULER:\npitch=%f yaw=%f roll=%f\nQUAT:\nw=%f x=%f y=%f z=%f\n", frame[PITCH], frame[YAW], frame[ROLL], framequat[0], framequat[1], framequat[2], framequat[3]);
 #endif
 
-// Missi: Copied from https://www.euclideanspace.com/maths/geometry/rotations/conversions/angleToEuler/index.htm
-// FIXME: Rewrite at some point (2026.11.29)
-static void axisangletoeuler(const float* input, float *dst, float degrees)
-{
-	float angle = degrees / 180.0f * M_PI;
+	Matrix4x4_RM_FromQuaternion(mat44, framequat[0], framequat[1], framequat[2], framequat[3], origin);
 
-	float s=sin(angle);
-	float c=cos(angle);
-	float t=1-c;
+#if 0
+	Con_DPrintf("PF_rotatequaternion (quat->matrix):\nQUAT:\nw=%f x=%f y=%f z=%f\nMATRIX:\n%f %f %f %f\n%f %f %f %f\n%f %f %f %f\n%f %f %f %f\n", framequat[0], framequat[1], framequat[2], framequat[3], mat44[0], mat44[1], mat44[2], mat44[3], mat44[4], mat44[5], mat44[6], mat44[7], mat44[8], mat44[9], mat44[10], mat44[11], mat44[12], mat44[13], mat44[14], mat44[15]);
+#endif
 
-	float x = input[0];
-	float y = input[1];
-	float z = input[2];
+	Matrix4_Multiply(mat44, Matrix4x4_CM_NewRotation(ang, axis[YAW], axis[PITCH], axis[ROLL]), ret);
 
-	//  if axis is not already normalised then uncomment this
-	// float magnitude = Math.sqrt(x*x + y*y + z*z);
-	// if (magnitude==0) throw error;
-	// x /= magnitude;
-	// y /= magnitude;
-	// z /= magnitude;
-	if ((x*y*t + z*s) > 0.998) { // north pole singularity detected
-		dst[1] = 2*atan2(x*sin(angle/2),cos(angle/2));
-		dst[0] = M_PI/2;
-		dst[2] = 0;
-		return;
-	}
-	if ((x*y*t + z*s) < -0.998) { // south pole singularity detected
-		dst[1] = -2*atan2(x*sin(angle/2),cos(angle/2));
-		dst[0] = -M_PI/2;
-		dst[2] = 0;
-		return;
-	}
-	dst[1] = atan2(y * s- x * z * t , 1 - (y*y+ z*z ) * t);
-	dst[0] = asin(x * y * t + z * s) ;
-	dst[2] = atan2(x * s - y * z * t , 1 - (x*x + z*z) * t);
+	Matrix4x4_RM_ToQuaternion(axisquat, ret);
 
-	dst[0] *= 180.0f / M_PI;
-	dst[1] *= 180.0f / M_PI;
-	dst[2] *= 180.0f / M_PI;
+#if 0
+	Con_DPrintf("PF_rotatequaternion (matrix->quat):\nMATRIX:\n%f %f %f %f\n%f %f %f %f\n%f %f %f %f\n%f %f %f %f\nQUAT: w=%f x=%f y=%f z=%f\n",
+				ret[0], ret[1], ret[2], ret[3], ret[4], ret[5], ret[6], ret[7], ret[8], ret[9], ret[10], ret[11], ret[12], ret[13], ret[14], ret[15],
+				axisquat[0], axisquat[1], axisquat[2], axisquat[3]);
+#endif
 
-	//Con_DPrintf("axisangle->euler %f %f %f %f: %f %f %f\n", x, y, z, angle, (dst[1] * 180.0 / M_PI), (dst[0] * 180.0 / M_PI), (dst[2] * 180.0 / M_PI));
+	QuaternionToEuler(axisquat, vret);
+
+#if 0
+	Con_DPrintf("PF_rotatequaternion (quat->euler):\nQUAT:\nw=%f x=%f y=%f z=%f\nEULER:\npitch=%f yaw=%f roll=%f\n",
+				axisquat[0], axisquat[1], axisquat[2], axisquat[3], vret[PITCH], vret[YAW], vret[ROLL]);
+#endif
+
+	VectorCopy(vret, G_VECTOR(OFS_RETURN));
 }
 
 void QCBUILTIN PF_rotateaxisangle(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
-	float newrot33[9];
-	float newrot34[12];
-	float newrot44[16];
 	float *frame = G_VECTOR(OFS_PARM0);
-	float *org = G_VECTOR(OFS_PARM1);
-	float *axis = G_VECTOR(OFS_PARM2);
-	float ang = G_FLOAT(OFS_PARM3);
-	float out[16];
-	vec3_t ret;
+	float *axis = G_VECTOR(OFS_PARM1);
+	float ang = G_FLOAT(OFS_PARM2);
+	vec4_t rotation4;
 
-	memset(out, 0, sizeof(out));
-
-	Matrix3x4_RM_FromAngles(frame, org, newrot34);
-	Matrix3x4_InvertTo3x3(newrot34, newrot33);
-
-	Matrix3x4_InvertTo4x4_Simple(newrot34, newrot44);
-
-	Matrix4_Multiply(newrot44, Matrix4x4_CM_NewRotation(ang, axis[0], axis[1], axis[2]), out);
-
-	//Con_DPrintf("X1: %f Y1: %f Z1: %f W1: %f\nX2: %f Y2: %f Z2: %f W2: %f\nX3: %f Y3: %f Z3: %f W3: %f\nX4: %f Y4: %f Z4: %f W4: %f\n", out[0], out[1], out[2], out[3],
-	//			out[4], out[5], out[6], out[7], out[8], out[9], out[10], out[11], out[12], out[13], out[14], out[15]);
-
-	axisangletoeuler(out, ret, ang);
-
-	VectorCopy(ret, G_VECTOR(OFS_RETURN));
+	EulerToAxisAngle(frame, rotation4, axis, ang);
+	AxisAngleToEuler(rotation4, G_VECTOR(OFS_RETURN));
 }
 #endif
 

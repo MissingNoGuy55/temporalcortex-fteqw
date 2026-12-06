@@ -24,6 +24,10 @@ struct edict_s;
 #define MAX_PROGS 64
 #define MAXADDONS 16
 
+#ifdef TEMPORALCORTEX
+#define MAX_THINKFUNCS 32
+#endif
+
 void SVQ1_CvarChanged(cvar_t *var);
 #define NewGetEdictFieldValue GetEdictFieldValue
 void Q_SetProgsParms(qboolean forcompiler);

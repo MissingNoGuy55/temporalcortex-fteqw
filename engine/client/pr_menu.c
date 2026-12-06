@@ -2900,9 +2900,10 @@ static struct {
 	{"drawline3d",				PF_CL_drawline3D,			745},
 	{"numloadedbsps",			PF_CL_NumLoadedBSPs,		746},
 	{"getworldtimeperiod",		PF_Fixme,					747},
-	{"getentitytimeperiod",		PF_Fixme,					748},
-	{"rotateaxisangle",			PF_rotateaxisangle,			749},
-	{"runthinkfunctions",		PF_Fixme,					750},
+	{"getentitytimeperiod",		PF_CL_EntityTimePeriod,		748},
+	{"rotatequaternion",		PF_rotatequaternion,		749},
+	{"rotateaxisangle",			PF_rotateaxisangle,			750},
+	{"runthinkfunctions",		PF_Fixme,					751},
 #endif
 
 	{"gp_getlayout",			PF_cl_gp_getbuttontype,		0}, // #0 float(float devid) gp_getbuttontype

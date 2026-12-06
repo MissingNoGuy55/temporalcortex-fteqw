@@ -7692,9 +7692,10 @@ static struct {
 	{"drawline3d",				PF_CL_drawline3D,			745},
 	{"numloadedbsps",			PF_CL_NumLoadedBSPs,		746},
 	{"getworldtimeperiod",		PF_CL_CurrentTimePeriod,	747},
-	{"getentitytimeperiod",		PF_Fixme,					748},
-	{"rotateaxisangle",			PF_rotateaxisangle,			749},
-	{"runthinkfunctions",		PF_Fixme,					750},
+	{"getentitytimeperiod",		PF_CL_EntityTimePeriod,		748},
+	{"rotatequaternion",		PF_rotatequaternion,		749},
+	{"rotateaxisangle",			PF_rotateaxisangle,			750},
+	{"runthinkfunctions",		PF_Fixme,					751},
 #endif
 
 	{"gp_getlayout",			PF_cl_gp_getbuttontype,		0}, // #0 float(float devid) gp_getbuttontype
@@ -10227,6 +10228,20 @@ void QCBUILTIN PF_CL_NumLoadedBSPs (pubprogfuncs_t *prinst, struct globalvars_s 
 void QCBUILTIN PF_CL_CurrentTimePeriod (pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
 	G_FLOAT(OFS_RETURN) = tc_cl_current_bsp_index;
+}
+
+//float (entity ent) getentitytimeperiod;
+void QCBUILTIN PF_CL_EntityTimePeriod (pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+{
+	edict_t *ed = G_EDICT(prinst, OFS_PARM0);
+
+	if (!ed)
+	{
+		prinst->RunError(prinst, "[TEMPORAL CORTEX] [CSQC] getentitytimeperiod: invalid entity\n");
+		return;
+	}
+
+	G_FLOAT(OFS_RETURN) = G_EDICT(prinst, OFS_PARM0)->bspnum;
 }
 #endif
 
