@@ -177,9 +177,6 @@ struct q2edict_s
 	int			clipmask;
 	q2edict_t		*owner;
 
-#ifdef TEMPORALCORTEX
-	short		bspnum;
-#endif
 
 	// the game dll can add anything it wants after
 	// this point in the structure
@@ -337,10 +334,14 @@ typedef struct
 	int			num_edicts;		// current number, <= max_edicts
 	int			max_edicts;
 #ifdef TEMPORALCORTEX
-	short		num_loaded_bsps;
 	short		current_bsp_index;
 	short		worldmodel_indices[MAX_TIME_PERIODS];
 	short		world_indices[MAX_TIME_PERIODS];
+	short		num_loaded_bsps;
+
+	void		(VARGS *ChangeTimePeriod_Server) (short bspnum);
+	void		(VARGS *ChangeTimePeriod_Ent) (q2edict_t *ent, short bspnum);
+	short		(*NumLoadedBSPs)(void);
 #endif
 } game_export_t;
 

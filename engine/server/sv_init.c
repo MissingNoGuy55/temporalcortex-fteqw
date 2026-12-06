@@ -1604,7 +1604,7 @@ MSV_OpenUserDatabase();
 	// Missi: HACK: sv.models cannot have any NULL entries, or
 	// else the logic behind the whole array collapses. (2026.5.29)
 	// Missi: FIXME: Fix this when re-writing the precaching.
-	for (i = 1, j = 1, t = 0; t < MAX_TIME_PERIODS; t++)
+	for (j = 1, t = 0; t < MAX_TIME_PERIODS; t++)
 	{
 		if (!sv.world.worldmodel[t])
 			continue;
@@ -2262,9 +2262,6 @@ MSV_OpenUserDatabase();
 				continue;
 			}
 
-			q2ent = Q2EDICT_NUM(i-j);
-			q2ent->bspnum = i;
-
 			sv.world.world_indices[i] = i-j;
 		}
 	}
@@ -2320,6 +2317,8 @@ MSV_OpenUserDatabase();
 			l++;
 			continue;
 		}
+#else
+		Q_strncpyz(sv.mapname, svs.name, sizeof(sv.mapname));
 #endif
 		if (svprogfuncs)
 		{

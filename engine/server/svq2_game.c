@@ -991,11 +991,27 @@ qboolean SVQ2_InitGameProgs(void)
 		return false;
 	}
 
+#ifdef TEMPORALCORTEX
+	int t, o;
+#endif
+
 	if (ge)
 	{
-#ifndef TEMPORALCORTEX
 		SVQ2_InitWorld();
+
+#ifdef TEMPORALCORTEX
+		for (t = 0, o = 0; t < MAX_TIME_PERIODS; t++)
+		{
+			if (!sv.world.worldmodel[t])
+			{
+				o++;
+				continue;
+			}
+
+			ge->world_indices[t] = t-o;
+		}
 #endif
+
 		return true;
 	}
 
@@ -1088,11 +1104,9 @@ qboolean SVQ2_InitGameProgs(void)
 	coop.flags |= CVAR_MAPLATCH;
 
 #ifdef TEMPORALCORTEX
-
 	SVQ2_InitWorld();
 
-	ge->num_loaded_bsps = tc_sv_loaded_bsps;
-	for (int t = 0, o = 0; t < MAX_TIME_PERIODS; t++)
+	for (t = 0, o = 0; t < MAX_TIME_PERIODS; t++)
 	{
 		if (!sv.world.worldmodel[t])
 		{
@@ -1103,12 +1117,13 @@ qboolean SVQ2_InitGameProgs(void)
 		ge->world_indices[t] = t-o;
 	}
 
+	ge->num_loaded_bsps = t-o;
 #else
 	SVQ2_InitWorld();
 #endif
 
 	ge->Init ();
+
 	return true;
 }
-
 #endif
