@@ -270,6 +270,12 @@ and the extension fields are added on the end and can have extra vm-specific stu
 #define svextqcfieldshexen2
 #endif
 
+#ifdef TEMPORALCORTEX
+#define comextqcfieldstemporalcortex \
+	comfieldfunction(thinkfuncs[32], ".void()", "Per-entity individual think functions. Use the \"runthinkfunctions\" builtin to parse this list.") \
+	comfieldfloat(thinkfuncs_times[32], "Per-entity individual think function times.")
+#endif
+
 #define comextqcfields	\
 	comfieldvector(punchangle,NULL) /*std in nq*/\
 	comfieldfloat(gravity,"Multiplier applied in addition to sv_gravity (not absolute units), to control the gravity affecting this entity specifically.")	/*added in quake 1.09 (for hipnotic)*/\
@@ -419,9 +425,6 @@ and the extension fields are added on the end and can have extra vm-specific stu
 		comfieldfloat(tc_currentammotype, "Temporal Cortex: Current ammo type in use") \
 		comfieldentity(tc_weapons[256], "Temporal Cortex: List of player-owned weapons") \
 		comfieldfloat(tc_ammo[256], "Temporal Cortex: Entity ammo reserve") \
-		comfieldfunction(thinkfuncs[32], ".void(float num)", "Per-entity individual think functions. Use the \"runthinkfunctions\" builtin to parse this list.") \
-		comfieldfloat(thinkfuncs_times[32], "Per-entity individual think function times.")
-
 
 	#define csextqcfieldstemporalcortex \
 		comfieldfloat(grappling,"Temporal Cortex: Checks if the player is casting the grappling hook, and is not hooked to anything.") \
@@ -459,6 +462,9 @@ typedef struct extentvars_s
 #define comfieldstring(name,desc) string_t name;
 #define comfieldfunction(name, typestr,desc) func_t name;
 comextqcfields
+#ifdef TEMPORALCORTEX
+comextqcfieldstemporalcortex
+#endif
 svextqcfields
 #ifdef TEMPORALCORTEX
 svextqcfieldstemporalcortex
@@ -501,6 +507,9 @@ typedef struct {
 #define comfieldstring(name,desc) string_t name;
 #define comfieldfunction(name, typestr,desc) func_t name;
 comextqcfields
+#ifdef TEMPORALCORTEX
+comextqcfieldstemporalcortex
+#endif
 #undef comfieldfloat
 #undef comfieldint
 #undef comfieldvector

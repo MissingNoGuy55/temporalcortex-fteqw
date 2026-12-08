@@ -1273,6 +1273,9 @@ typedef struct {
 #define comfieldstring(name,desc) string_t name;
 #define comfieldfunction(name, typestr,desc) func_t name;
 comextqcfields
+#ifdef TEMPORALCORTEX
+comextqcfieldstemporalcortex
+#endif
 csqcextfields
 #undef comfieldfloat
 #undef comfieldint

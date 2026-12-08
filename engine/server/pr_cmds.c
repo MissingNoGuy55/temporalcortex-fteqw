@@ -11968,8 +11968,6 @@ void QCBUILTIN PF_EntityTimePeriod(pubprogfuncs_t *prinst, struct globalvars_s *
 
 void QCBUILTIN PF_runthinkfunctions(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
-	char fieldname[256];
-	eval_t *eval, *eval2;
 	wedict_t *ed;
 	int i, j;
 	float thinktime;
@@ -11980,19 +11978,10 @@ void QCBUILTIN PF_runthinkfunctions(pubprogfuncs_t *prinst, struct globalvars_s 
 
 		for (j = 0; j < MAX_THINKFUNCS; j++)
 		{
-			snprintf(fieldname, sizeof(fieldname), "thinkfuncs[%i]", j);
-			eval = prinst->GetEdictFieldValue(prinst, (edict_t*)ed, fieldname, ev_function, NULL);
-
-			if (!eval || !eval->function)
+			if (!ed->xv->thinkfuncs[j])
 				break;	// Missi: General case (2026.11.29)
 
-			snprintf(fieldname, sizeof(fieldname), "thinkfuncs_times[%i]", j);
-			eval2 = prinst->GetEdictFieldValue(prinst, (edict_t*)ed, fieldname, ev_float, NULL);
-
-			if (!eval2)
-				continue;	// Missi: Edge case. Somebody probably didn't set the think time correctly (2026.11.29)
-
-			thinktime = eval2->_float;
+			thinktime = ed->xv->thinkfuncs_times[j];
 
 			if (thinktime <= 0.0f)
 				continue;
@@ -12003,11 +11992,10 @@ void QCBUILTIN PF_runthinkfunctions(pubprogfuncs_t *prinst, struct globalvars_s 
 			if (thinktime < sv.world.physicstime)
 				thinktime = sv.world.physicstime;
 
-			eval2->_float = 0.0f;
+			ed->xv->thinkfuncs_times[j] = 0.0f;
 
-			G_FLOAT(OFS_PARM0) = j;
 			pr_global_struct->self = EDICT_TO_PROG(prinst, ed);
-			PR_ExecuteProgram(prinst, eval->function);
+			PR_ExecuteProgram(prinst, ed->xv->thinkfuncs[j]);
 		}
 	}
 }
@@ -14496,9 +14484,11 @@ void PR_DumpPlatform_f(void)
 #undef FL
 #ifdef TEMPORALCORTEX
 #define FL TC
+		comextqcfieldstemporalcortex
 		svextqcfieldstemporalcortex
 #undef FL
 #define FL TC_CS
+		comextqcfieldstemporalcortex
 		csextqcfieldstemporalcortex
 #undef FL
 #endif

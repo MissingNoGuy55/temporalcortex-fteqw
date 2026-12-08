@@ -1868,24 +1868,10 @@ MSV_OpenUserDatabase();
 	case GT_Q1QVM:
 	case GT_PROGS:
 #ifdef TEMPORALCORTEX
-		// Missi: Iterate through each time period (2025.9.20)
-		// Missi: NOTE: Better to allocate by index considering
-		// how the edict list is initialized (2025.12.19)
-		for ( i = 0, j = 0; i < MAX_TIME_PERIODS; i++ )
+		for (i = 0; i < tc_sv_loaded_bsps; i++)
 		{
-			if (!sv.world.worldmodel[i])
-			{
-				j++;
-				continue;
-			}
-
-			// Missi: Decrement based on how many we skipped. Ensures that there
-			// are no null entries (2026.5.24)
-			ent = svprogfuncs->EntAllocIndex( svprogfuncs, i-j, false, 0 );
+			ent = EDICT_NUM_PB(svprogfuncs, i);
 			ent->ereftype = ER_ENTITY;
-			ent->bspnum = i;
-			ent->xv->timeperiod = i;
-			sv.world.world_indices[i] = i-j;
 		}
 #else
 		ent = EDICT_NUM_PB(svprogfuncs, 0);
@@ -1927,10 +1913,6 @@ MSV_OpenUserDatabase();
 			ent = ED_Alloc(svprogfuncs, false, 0);//EDICT_NUM(i+1);
 			svs.clients[i].edict = ent;
 			ent->ereftype = ER_ENTITY;
-#ifdef TEMPORALCORTEX
-			ent->bspnum = TIME_PERIOD_PRESENT;
-			ent->xv->timeperiod = TIME_PERIOD_PRESENT;
-#endif
 	//ZOID - make sure we update frags right
 			svs.clients[i].old_frags = 0;
 

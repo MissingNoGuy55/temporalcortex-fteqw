@@ -1982,7 +1982,13 @@ static int QVM_FindExtField(char *fname)
 #define comfieldstring(name,desc) if (!strcmp(fname, #name)) return ((int*)&xv->name - (int*)xv);
 #define comfieldfunction(name, typestr,desc) if (!strcmp(fname, #name)) return ((int*)&xv->name - (int*)xv);
 comextqcfields
+#ifdef TEMPORALCORTEX
+comextqcfieldstemporalcortex
+#endif
 svextqcfields
+#ifdef TEMPORALCORTEX
+svextqcfieldstemporalcortex
+#endif
 #undef comfieldfloat
 #undef comfieldint
 #undef comfieldvector
