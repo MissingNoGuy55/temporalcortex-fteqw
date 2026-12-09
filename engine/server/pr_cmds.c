@@ -11903,7 +11903,7 @@ static int current_sv_entity_count;
 // void(float timeperiod) timeperiod_change
 void QCBUILTIN PF_TimePeriod_Change(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
-	int bspnum = G_FLOAT(OFS_PARM0);
+	short bspnum = (short)G_FLOAT(OFS_PARM0);
 	int i;
 	edict_t* ent;
 
