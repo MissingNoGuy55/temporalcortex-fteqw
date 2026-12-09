@@ -3756,15 +3756,6 @@ void SV_ChangeTimePeriod(short bspindex)
 	q2edict_t *q2WorldEdict, *q2ed;
 #endif
 
-	if ( bspindex == tc_sv_current_bsp_index || !sv.world.worldmodel[bspindex] )
-		return;
-
-	if ( bspindex < TIME_PERIOD_PRESENT || bspindex > TIME_PERIOD_FUTURE )
-	{
-		Con_Printf("Invalid time period requested!\n");
-		return;
-	}
-
 	switch(svs.gametype)
 	{
 		case GT_PROGS:
@@ -3797,6 +3788,7 @@ void SV_ChangeTimePeriod(short bspindex)
 			}
 
 			track = worldEdict->v->sounds;
+			MSG_WriteByte (&sv.reliable_datagram, svctc_timeperiod);
 			break;
 		}
 #ifdef Q2SERVER
@@ -3810,10 +3802,11 @@ void SV_ChangeTimePeriod(short bspindex)
 			for ( i = 0; i < sv.allocated_client_slots; i++ )
 			{
 				q2ed = svs.clients[i].q2edict;
-				ge->ChangeTimePeriod_Ent(q2ed, bspindex);
+				ge->ChangeTimePeriod_Entity(q2ed, bspindex);
 			}
 
 			track = q2WorldEdict->s.sound;
+			MSG_WriteByte (&sv.reliable_datagram, svcq2tc_timeperiod);
 			break;
 		}
 #endif
@@ -3822,25 +3815,11 @@ void SV_ChangeTimePeriod(short bspindex)
 			break;
 	}
 
-	if (svs.gametype == GT_PROGS)
-		MSG_WriteByte (&sv.reliable_datagram, svctc_timeperiod);
-#ifdef Q2SERVER
-	else if (svs.gametype == GT_QUAKE2)
-		MSG_WriteByte (&sv.reliable_datagram, svcq2tc_timeperiod);
-#endif
-
 	MSG_WriteShort (&sv.reliable_datagram, bspindex);
 	MSG_WriteShort (&sv.reliable_datagram, track);
 	MSG_WriteString (&sv.reliable_datagram, sv.mapname[bspindex]);
 
 	tc_sv_current_bsp_index = bspindex;
-
-#ifdef Q2SERVER
-	if (ge)
-	{
-		ge->current_bsp_index = tc_sv_current_bsp_index;
-	}
-#endif
 }
 
 void SV_ChangeTimePeriod_SaveGame(short bspindex)
@@ -3905,7 +3884,7 @@ void SV_ChangeTimePeriod_f(void)
 
 	if (!arg || !arg2)
 	{
-		Con_Printf("changetimeperiod usage: \"changetimeperiod [time period index]\"\n");
+		Con_Printf("changetimeperiod usage: \"changetimeperiod [time period index] (0=present, 1=past, 2=future) [optional player index]\"\n");
 		return;
 	}
 
@@ -3914,54 +3893,9 @@ void SV_ChangeTimePeriod_f(void)
 	if (bspnum == tc_sv_current_bsp_index)
 		return;
 
-	// Missi: HACK: Prevent time travel in Airship with a special message, but also check the gamedir
-	// so we don't mess with mods (2026.11.21)
-	if (!Q_strncmp(InfoBuf_ValueForKey(&svs.info, "*gamedir"), "temporalcortex", 14) && !Q_strncmp(InfoBuf_ValueForKey(&svs.info, "map"), "airship", 7))
-	{
-		switch(bspnum)
-		{
-			case TIME_PERIOD_PRESENT:
-				timeperiod = "present";
-				break;
-			case TIME_PERIOD_PAST:
-				timeperiod = "past";
-				break;
-			case TIME_PERIOD_FUTURE:
-				timeperiod = "future";
-				break;
-			default:
-				timeperiod = "unknown";
-				break;
-		}
-		switch(tc_sv_current_bsp_index)
-		{
-			case TIME_PERIOD_PRESENT:
-				timeperiod_suffix = "melancholy";
-				break;
-			case TIME_PERIOD_PAST:
-				timeperiod_suffix = "strange";
-				break;
-			case TIME_PERIOD_FUTURE:
-				timeperiod_suffix = "wretched";
-				break;
-			default:
-				timeperiod_suffix = "unknown";
-				break;
-		}
-
-		snprintf(printstring, sizeof(printstring), "The constantly-changing terrain makes imagining a %s difficult for this %s place.\n", timeperiod, timeperiod_suffix);
-		for (i = 0; i < svs.allocated_client_slots; i++)
-#ifdef HAVE_CLIENT
-			SCR_CenterPrint(i, printstring, true);
-#elif defined(HAVE_SERVER)
-		Con_Printf(printstring);
-#endif
-		return;
-	}
-
 	if (bspnum < TIME_PERIOD_PRESENT || bspnum >= MAX_TIME_PERIODS)
 	{
-		Con_Printf("Invalid time period requested! Working values are 0 (present), 1 (past), and 2 (future).\n");
+		Con_Printf("changetimeperiod usage: \"changetimeperiod [time period index] (0=present, 1=past, 2=future) [optional player index]\"\n");
 		return;
 	}
 
@@ -3973,49 +3907,47 @@ void SV_ChangeTimePeriod_f(void)
 	if (arg2)
 		pnum = Q_atoi(arg2);
 	else
-		pnum = -1;
+		pnum = 0;
 
 	if (cvar->ival < 1 && svs.allocated_client_slots > 1)
 	{
-		if (pnum > -1 && svs.clients[pnum].edict)
-			Con_Printf (CON_WARNING "Player %i (\"%s\") attempted to change the time period!\n", pnum, svs.clients[pnum].name);
-
+		Con_Printf (CON_WARNING "Player %i (\"%s\") attempted to change the time period!\n", pnum+1, svs.clients[pnum].name);
 		return;
+	}
+
+	switch(bspnum)
+	{
+		case TIME_PERIOD_PRESENT:
+			timeperiod = "present";
+			break;
+		case TIME_PERIOD_PAST:
+			timeperiod = "past";
+			break;
+		case TIME_PERIOD_FUTURE:
+			timeperiod = "future";
+			break;
+		default:
+			timeperiod = "unknown";
+			break;
+	}
+	switch(tc_sv_current_bsp_index)
+	{
+		case TIME_PERIOD_PRESENT:
+			timeperiod_suffix = "melancholy";
+			break;
+		case TIME_PERIOD_PAST:
+			timeperiod_suffix = "strange";
+			break;
+		case TIME_PERIOD_FUTURE:
+			timeperiod_suffix = "wretched";
+			break;
+		default:
+			timeperiod_suffix = "unknown";
+			break;
 	}
 
 	if (!sv.world.worldmodel[bspnum])
 	{
-		switch(bspnum)
-		{
-			case TIME_PERIOD_PRESENT:
-				timeperiod = "present";
-				break;
-			case TIME_PERIOD_PAST:
-				timeperiod = "past";
-				break;
-			case TIME_PERIOD_FUTURE:
-				timeperiod = "future";
-				break;
-			default:
-				timeperiod = "unknown";
-				break;
-		}
-		switch(tc_sv_current_bsp_index)
-		{
-			case TIME_PERIOD_PRESENT:
-				timeperiod_suffix = "melancholy";
-				break;
-			case TIME_PERIOD_PAST:
-				timeperiod_suffix = "strange";
-				break;
-			case TIME_PERIOD_FUTURE:
-				timeperiod_suffix = "wretched";
-				break;
-			default:
-				timeperiod_suffix = "unknown";
-				break;
-		}
-
 		if (svs.allocated_client_slots == 1)
 			snprintf(printstring, sizeof(printstring), CON_WARNING "You struggle to comperehend a %s for this %s place.", timeperiod, timeperiod_suffix);
 		else
@@ -4035,9 +3967,6 @@ void SV_ChangeTimePeriod_f(void)
 	{
 		client_t* client = &svs.clients[i];
 
-		if (!svs.clients->spawned)
-			break;	// Missi: For the edge case of legitimate players joining after bots (2026.11.27)
-
 		switch(svs.gametype)
 		{
 			case GT_PROGS:
@@ -4053,22 +3982,6 @@ void SV_ChangeTimePeriod_f(void)
 
 				if (tr.allsolid)
 				{
-					switch(bspnum)
-					{
-						case TIME_PERIOD_PRESENT:
-							timeperiod = "present";
-							break;
-						case TIME_PERIOD_PAST:
-							timeperiod = "past";
-							break;
-						case TIME_PERIOD_FUTURE:
-							timeperiod = "future";
-							break;
-						default:
-							timeperiod = "unknown";
-							break;
-					}
-
 					if (svs.allocated_client_slots == 1)
 						snprintf(printstring, sizeof(printstring), CON_WARNING "You would be stuck if you went to the %s!\n", timeperiod);
 					else
@@ -4094,22 +4007,6 @@ void SV_ChangeTimePeriod_f(void)
 
 				if (cluster == -1)
 				{
-					switch(bspnum)
-					{
-						case TIME_PERIOD_PRESENT:
-							timeperiod = "present";
-							break;
-						case TIME_PERIOD_PAST:
-							timeperiod = "past";
-							break;
-						case TIME_PERIOD_FUTURE:
-							timeperiod = "future";
-							break;
-						default:
-							timeperiod = "unknown";
-							break;
-					}
-
 					if (svs.allocated_client_slots == 1)
 						snprintf(printstring, sizeof(printstring), CON_WARNING "You would be stuck if you went to the %s!\n", timeperiod);
 					else
@@ -4135,22 +4032,6 @@ void SV_ChangeTimePeriod_f(void)
 
 				if (cluster == -1)
 				{
-					switch(bspnum)
-					{
-						case TIME_PERIOD_PRESENT:
-							timeperiod = "present";
-							break;
-						case TIME_PERIOD_PAST:
-							timeperiod = "past";
-							break;
-						case TIME_PERIOD_FUTURE:
-							timeperiod = "future";
-							break;
-						default:
-							timeperiod = "unknown";
-							break;
-					}
-
 					if (svs.allocated_client_slots == 1)
 						snprintf(printstring, sizeof(printstring), CON_WARNING "You would be stuck if you went to the %s!\n", timeperiod);
 					else
