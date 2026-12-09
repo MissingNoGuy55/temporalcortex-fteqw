@@ -248,10 +248,6 @@ pbool PDECL SV_ExtendedSaveData(pubprogfuncs_t *progfuncs, void *loadctx, const 
 	*ptr = l;
 	return true;
 }
-#ifdef TEMPORALCORTEX
-void SV_ChangeTimePeriod( int bspindex );
-void SV_ChangeTimePeriod_SaveGame( int bspindex );
-#endif
 #ifndef QUAKETC
 static qboolean SV_LegacySavegame (const char *savename, qboolean verbose)
 {
@@ -2237,10 +2233,9 @@ static qboolean SV_Loadgame_Legacy(const char *savename, const char *filename, v
 #endif
 #ifdef TEMPORALCORTEX
 	VFS_GETS(f, str, sizeof(str));
+	sscanf(str, "current_time_period %u", &timeperiod);
 
-	timeperiod = atoi( &str[20] );
-
-	if ( timeperiod >= MAX_TIME_PERIODS )
+	if ( timeperiod >= MAX_TIME_PERIODS || timeperiod < TIME_PERIOD_PRESENT )
 		SV_ChangeTimePeriod_SaveGame( 0 );
 	else
 		SV_ChangeTimePeriod_SaveGame( timeperiod );
