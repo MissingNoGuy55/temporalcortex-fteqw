@@ -1726,6 +1726,8 @@ void AddLinksToPmove_Force (world_t *w, wedict_t *player, areanode_t *node);
 
 #ifdef TEMPORALCORTEX
 extern cvar_t tc_sv_allow_host_time_travel;
+void SV_ChangeTimePeriod(short bspnum);
+void SV_ChangeTimePeriod_SaveGame(short bspnum);
 #endif
 
 

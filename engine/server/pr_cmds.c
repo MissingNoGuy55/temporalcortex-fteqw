@@ -11898,10 +11898,6 @@ void SV_Prompt_Input(client_t *cl, usercmd_t *ucmd)
 }
 
 #ifdef TEMPORALCORTEX
-
-void SV_ChangeTimePeriod( int bspindex );
-void SV_ChangeTimePeriod_SaveGame( int bspindex );
-
 static int current_sv_entity_count;
 
 // void(float timeperiod) timeperiod_change

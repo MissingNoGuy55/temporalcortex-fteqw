@@ -3748,7 +3748,7 @@ void SV_Download_f (void)
 
 #define Q2EDICT_NUM(i) (q2edict_t*)((char *)ge->edicts+i*ge->edict_size)
 
-void SV_ChangeTimePeriod( int bspindex )
+void SV_ChangeTimePeriod(short bspindex)
 {
 	int i, track;
 	edict_t *worldEdict, *ed;
@@ -3843,7 +3843,7 @@ void SV_ChangeTimePeriod( int bspindex )
 #endif
 }
 
-void SV_ChangeTimePeriod_SaveGame( int bspindex )
+void SV_ChangeTimePeriod_SaveGame(short bspindex)
 {
 	qbyte bufmem[1024];
 	edict_t* ed, *wed;
