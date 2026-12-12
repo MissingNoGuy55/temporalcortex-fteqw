@@ -2929,7 +2929,7 @@ trace_t World_Move (world_t *w, vec3_t start, vec3_t mins, vec3_t maxs, vec3_t e
 					if (clip.type & MOVE_ENTCHAIN)
 					{
 #ifdef TEMPORALCORTEX
-						touch->v->chain = EDICT_TO_PROG(w->progs, clip.trace.ent?clip.trace.ent:&w->edicts[timeperiod]);
+						touch->v->chain = EDICT_TO_PROG(w->progs, clip.trace.ent?clip.trace.ent:EDICT_NUM_PB(w->progs, sv.world.world_indices[tc_sv_current_bsp_index]));
 #else
 						touch->v->chain = EDICT_TO_PROG(w->progs, clip.trace.ent?clip.trace.ent:&w->edicts);
 #endif
@@ -2989,7 +2989,7 @@ trace_t WorldQ2_Move (world_t *w, vec3_t start, vec3_t mins, vec3_t maxs, vec3_t
 #ifdef TEMPORALCORTEX
 	w->worldmodel[timeperiod]->funcs.NativeTrace(w->worldmodel[timeperiod], 0, NULLFRAMESTATE, NULL, start, end, mins, maxs, false, hitcontentsmask, &clip.trace);
 
-	clip.trace.ent = &ge->edicts[sv.world.world_indices[timeperiod]];
+	clip.trace.ent = Q2EDICT_NUM(sv.world.world_indices[timeperiod]);
 #else
 	w->worldmodel->funcs.NativeTrace(w->worldmodel, 0, NULLFRAMESTATE, NULL, start, end, mins, maxs, false, hitcontentsmask, &clip.trace);
 
