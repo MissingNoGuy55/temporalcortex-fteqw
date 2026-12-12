@@ -1584,15 +1584,6 @@ MSV_OpenUserDatabase();
 
 	SV_InitStringPrecaches();
 
-	for (t = 0; t < MAX_TIME_PERIODS; t++)
-		sv.world.worldmodel_indices[t] = 0;
-
-	if (!sv.world.model_time_periods)
-	{
-		sv.world.model_time_periods = malloc(sizeof(short) * 16385);
-		memset(sv.world.model_time_periods, 0, sizeof(short) * 16385);
-	}
-
 #ifdef Q2SERVER
 	if (svs.gametype == GT_QUAKE2)
 	{
@@ -1601,15 +1592,13 @@ MSV_OpenUserDatabase();
 	}
 #endif
 
-	// Missi: HACK: sv.models cannot have any NULL entries, or
-	// else the logic behind the whole array collapses. (2026.5.29)
-	// Missi: FIXME: Fix this when re-writing the precaching.
-	for (j = 1, t = 0; t < MAX_TIME_PERIODS; t++)
+	// Missi: The culmination of the whole precaching rewrite (2026.12.7)
+	for (j = 0, t = 0; t < MAX_TIME_PERIODS; t++)
 	{
 		if (!sv.world.worldmodel[t])
 			continue;
 
-		sv.models[j] = sv.world.worldmodel[t];
+		sv.models[++j] = sv.world.worldmodel[t];
 #ifdef VM_Q1
 		if (svs.gametype == GT_Q1QVM)
 		{
@@ -1632,7 +1621,7 @@ MSV_OpenUserDatabase();
 				sv.models[model_precache->index] = model_precache->data;
 			}
 
-			j += i;
+			j += i-1;
 
 			//check player/eyes models for hacks
 			sv.model_player_checksum = SV_CheckModel("progs/player.mdl");
@@ -1668,7 +1657,7 @@ MSV_OpenUserDatabase();
 				sv.world.model_time_periods[model_precache->index] = t;
 			}
 
-			j += i;
+			j += i-1;
 
 			//check player/eyes models for hacks
 			sv.model_player_checksum = SV_CheckModel("progs/player.mdl");
@@ -1704,20 +1693,20 @@ MSV_OpenUserDatabase();
 
 			for (i=1; i<subs && i < Q2MAX_MODELS-2; i++)
 			{
-				sv.strings.configstring[Q2CS_MODELS+i+j] = Z_StrDupf("*%u", i);
+				sv.strings.configstring[Q2CS_MODELS+i+j] = Z_StrDupf("*%u:%s", i, sv.modelname[t]);
 				model_precache = SV_AddPrecache(sv.strings.configstring[Q2CS_MODELS+i+j], sv.model_precache, PRECACHE_MODEL, t);
 				sv.models[model_precache->index] = Mod_ForName (Mod_FixName(sv.strings.configstring[Q2CS_MODELS+i+j], sv.modelname[t]), MLV_WARN);
 				sv.world.model_time_periods[model_precache->index] = t;
 			}
 			for ( ; i<subs; i++)
 			{
-				sv.strings.q2_extramodels[i+j] = Z_StrDupf("*%u", i);
+				sv.strings.q2_extramodels[i+j] = Z_StrDupf("*%u:%s", i, sv.modelname[t]);
 				model_precache = SV_AddPrecache(sv.strings.q2_extramodels[i+j], sv.model_precache, PRECACHE_MODEL, t);
 				sv.models[model_precache->index] = Mod_ForName (Mod_FixName(sv.strings.q2_extramodels[i+j], sv.modelname[t]), MLV_WARN);
 				sv.world.model_time_periods[model_precache->index] = t;
 			}
 
-			j += i;
+			j += i-1;
 		}
 #endif
 #ifdef TEMPORALCORTEX
@@ -1725,18 +1714,21 @@ MSV_OpenUserDatabase();
 		else if (svs.gametype == GT_QUAKE3)
 		{
 			sv.world.worldmodel_indices[t] = SV_ModelIndex(sv.world.worldmodel[t]->name);
-			sv.world.model_time_periods[j] = t;
+			sv.world.model_time_periods[sv.world.worldmodel_indices[t]] = t;
 		}
 #endif
 #endif
-		// o++;
 	}
 
 #ifdef TEMPORALCORTEX
 #ifdef Q2SERVER
 	if (ge)
+	{
 		for (t = 0; t < MAX_TIME_PERIODS; t++)
 			ge->worldmodel_indices[t] = sv.world.worldmodel_indices[t];
+
+		ge->num_loaded_bsps = tc_sv_loaded_bsps;
+	}
 #endif
 #endif
 #else

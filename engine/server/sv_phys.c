@@ -215,6 +215,32 @@ qboolean WPhys_RunThink (world_t *w, wedict_t *ent)
 {
 	float	thinktime;
 
+#ifdef TEMPORALCORTEX
+	// Missi: Run individual think functions before the "main" think
+	// function. (2026.12.9)
+	for (int i = 0; i < MAX_THINKFUNCS; i++)
+	{
+		if (!ent->xv->thinkfuncs[i])
+			continue;
+
+		thinktime = ent->xv->thinkfuncs_times[i];
+		if (thinktime <= 0 || thinktime > w->physicstime + host_frametime)
+			continue;
+
+		if (thinktime < w->physicstime)
+			thinktime = w->physicstime;	// don't let things stay in the past.
+			// it is possible to start that way
+			// by a trigger with a local time.
+
+		*w->g.time = sv.world.physicstime;
+		*w->g.self = EDICT_TO_PROG(w->progs, ent);
+
+		ent->xv->thinkfuncs_times[i] = 0.0f;
+
+		PR_ExecuteProgram (w->progs, ent->xv->thinkfuncs[i]);
+	}
+#endif
+
 	if (!sv_gameplayfix_multiplethinks.ival)	//try and imitate nq as closeley as possible
 	{
 		thinktime = ent->v->nextthink;
@@ -690,7 +716,11 @@ static trace_t WPhys_PushEntity (world_t *w, wedict_t *ent, vec3_t push, unsigne
 		{
 			VectorCopy(ent->v->origin, trace.endpos);
 			trace.fraction = 0;
+#ifdef TEMPORALCORTEX
+			trace.ent = WEDICT_NUM_PB(w->progs, sv.world.world_indices[tc_sv_current_bsp_index]);
+#else
 			trace.ent = w->edicts;
+#endif
 		}
 	}
 #if defined(HAVE_SERVER) && defined(HEXEN2)
@@ -1217,6 +1247,30 @@ float	l;
 	}
 	else
 		movetime = host_frametime;
+
+#ifdef TEMPORALCORTEX
+	// Missi: Run individual think functions before the "main" think
+	// function. (2026.12.9)
+	for (int i = 0; i < MAX_THINKFUNCS; i++)
+	{
+		if (!ent->xv->thinkfuncs[i])
+			continue;
+
+		thinktime = ent->xv->thinkfuncs_times[i];
+		if (thinktime <= 0 || thinktime > w->physicstime + host_frametime)
+			continue;
+
+		if (thinktime < w->physicstime)
+			thinktime = w->physicstime;	// don't let things stay in the past.
+			// it is possible to start that way
+			// by a trigger with a local time.
+
+		ent->xv->thinkfuncs_times[i] = 0.0f;
+
+		*w->g.time = w->physicstime;
+		PR_ExecuteProgram (w->progs, ent->xv->thinkfuncs[i]);
+	}
+#endif
 
 	if (movetime)
 	{

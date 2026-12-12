@@ -1352,6 +1352,12 @@ void SV_InitStringPrecaches()
 	sv.sound_precache = malloc(sizeof(precache_t));
 	sv.particle_precache = malloc(sizeof(const char*) * MAX_SSPARTICLESPRE);
 
+	for (int t = 0; t < MAX_TIME_PERIODS; t++)
+		sv.world.worldmodel_indices[t] = 0;
+
+	sv.world.model_time_periods = malloc(sizeof(short) * 16385);
+	memset(sv.world.model_time_periods, 0, sizeof(short) * 16385);
+
 	for (int i = 0; i < MAX_SSPARTICLESPRE; i++)
 		sv.particle_precache[i] = NULL;
 
@@ -1420,6 +1426,12 @@ void SV_ClearStringPrecaches()
 	{
 		free(sv.particle_precache);
 		sv.particle_precache = NULL;
+	}
+
+	if (sv.world.model_time_periods)
+	{
+		free(sv.world.model_time_periods);
+		sv.world.model_time_periods = NULL;
 	}
 }
 #endif
