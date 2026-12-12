@@ -6623,9 +6623,12 @@ void CL_ClearPredict(void)
 #ifdef TEMPORALCORTEX
 void CLTC_ClearDLights()
 {
-	dlight_t *dl = cl_dlights+rtlights_first;
+	int i;
+	dlight_t *dl;
 
-	for (int i=rtlights_first ; i<RTL_FIRST ; i++, dl++)
-		CL_ClearDlight(dl, dl->key, true);
+	for (dl = cl_dlights+rtlights_first, i=rtlights_first; i<rtlights_max; i++, dl++)
+	{
+		CL_ClearDlight(dl, dl->key, false);
+	}
 }
 #endif
