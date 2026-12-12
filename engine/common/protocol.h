@@ -1311,6 +1311,10 @@ typedef struct entity_state_s
 	unsigned short tagindex;	//~0 == weird portal thing.
 
 	unsigned int tagentity;
+
+#ifdef TEMPORALCORTEX
+	short bspnum;
+#endif
 } entity_state_t;
 extern entity_state_t nullentitystate;
 

@@ -5694,6 +5694,10 @@ static void CL_ParseStaticProt (int baselinetype)
 	ent->abslight = es.abslight;
 #endif
 
+#ifdef TEMPORALCORTEX
+	ent->bspnum = es.bspnum;
+#endif
+
 #ifdef PEXT_SCALE
 	ent->scale = es.scale/16.0;
 #endif

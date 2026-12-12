@@ -1062,6 +1062,11 @@ void SVQ2_BuildClientFrame (client_t *client)
 	{
 		ent = Q2EDICT_NUM(e);
 
+#ifdef TEMPORALCORTEX
+		if (ent->bspnum != tc_sv_current_bsp_index)
+			continue;
+#endif
+
 		// ignore ents without visible models
 		if (ent->svflags & SVF_NOCLIENT)
 			continue;
@@ -1184,6 +1189,11 @@ void SVQ2_BuildBaselines(void)
 	{
 		ent = Q2EDICT_NUM(e);
 		base = &ent->s;
+
+#ifdef TEMPORALCORTEX
+		if (ent->bspnum != tc_sv_current_bsp_index)
+			continue;
+#endif
 
 		if (base->modelindex || base->sound || base->effects)
 			sv_baselines[e] = *base;

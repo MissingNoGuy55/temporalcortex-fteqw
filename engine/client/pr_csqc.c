@@ -973,6 +973,9 @@ static qboolean CopyCSQCEdictToEntity(csqcedict_t *fte_restrict in, entity_t *ft
 	out->drawflags = in->xv->drawflags;
 	out->abslight = in->xv->abslight;
 #endif
+#ifdef TEMPORALCORTEX
+	out->bspnum = in->bspnum;
+#endif
 	out->skinnum = in->v->skin;
 	out->fatness = in->xv->fatness;
 	ival = in->xv->forceshader;
@@ -5771,6 +5774,9 @@ void CSQC_EntStateToCSQC(unsigned int flags, float lerptime, entity_state_t *src
 	ent->xv->drawflags = src->hexen2flags;
 	ent->xv->abslight = src->abslight;
 #endif
+#ifdef TEMPORALCORTEX
+	ent->bspnum = src->bspnum;
+#endif
 //	ent->xv->abslight = src->abslight;
 //	ent->v->dpflags = src->dpflags;
 	ent->xv->colormod[0] = src->colormod[0]*(8/256.0f);
@@ -7810,6 +7816,9 @@ static void PDECL CSQC_EntSpawn (struct edict_s *e, int loading)
 
 #ifdef HEXEN2
 		ent->xv->drawflags = SCALE_ORIGIN_ORIGIN;
+#endif
+#ifdef TEMPORALCORTEX
+		ent->bspnum = tc_cl_current_bsp_index;
 #endif
 	}
 }

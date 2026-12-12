@@ -3657,6 +3657,9 @@ void SV_Snapshot_BuildStateQ1(entity_state_t *state, edict_t *ent, client_t *cli
 	state->hexen2flags = ent->xv->drawflags;
 	state->abslight = (int)(ent->xv->abslight*255) & 255;
 #endif
+#ifdef TEMPORALCORTEX
+	state->bspnum = ent->bspnum;
+#endif
 	state->tagentity = ent->xv->tag_entity;
 	state->tagindex = ent->xv->tag_index;
 

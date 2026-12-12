@@ -4766,6 +4766,10 @@ void CL_LinkPacketEntities (void)
 		ent->drawflags = state->hexen2flags;
 #endif
 
+#ifdef TEMPORALCORTEX
+		ent->bspnum = state->bspnum;
+#endif
+
 		CL_LerpNetFrameState(&ent->framestate, le);
 
 #ifdef PEXT_SCALE

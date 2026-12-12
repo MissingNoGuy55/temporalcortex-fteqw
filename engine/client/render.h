@@ -162,6 +162,9 @@ typedef struct entity_s
 	int drawflags;
 	int abslight;
 #endif
+#ifdef TEMPORALCORTEX
+	short	bspnum;
+#endif
 } entity_t;
 
 #define MAX_GEOMSETS 32u
