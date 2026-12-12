@@ -2352,6 +2352,13 @@ void Surf_GenBrushBatches(batch_t **batches, entity_t *ent)
 		return;
 #endif
 
+#ifdef TEMPORALCORTEX
+	// Missi: Can't simply return here, or else it never
+	// renders the lightmaps... (2026.12.11)
+	if (ent->bspnum == tc_cl_current_bsp_index)
+	{
+#endif
+
 // calculate dynamic lighting for bmodel if it's not an
 // instanced model
 	if (!model->lightmaps.prebaked && lightmap && !(webo_blocklightmapupdates&1))
@@ -2399,6 +2406,10 @@ void Surf_GenBrushBatches(batch_t **batches, entity_t *ent)
 		}
 		currententity = NULL;
 	}
+
+#ifdef TEMPORALCORTEX
+	}
+#endif
 
 #ifdef BEF_PUSHDEPTH
 	if (r_pushdepth && model->submodelof == r_worldentity.model)
