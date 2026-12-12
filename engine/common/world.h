@@ -123,7 +123,7 @@ typedef struct q2trace_s
 #define	FL_HUBSAVERESET			(1<<20) //hexen2, ent is reverted to original state on map changes.
 #define FL_CLASS_DEPENDENT		(1<<21)	//hexen2
 
-#define FL_OMNIPRESENT			(1<<18) // Always present regardless of time period. (2026.7.14)
+#define FL_OMNIPRESENT			(1<<18) // Missi: Always present regardless of time period. (2026.7.14)
 #else
 #define	FL_FLY					(1<<0)
 #define	FL_SWIM					(1<<1)
