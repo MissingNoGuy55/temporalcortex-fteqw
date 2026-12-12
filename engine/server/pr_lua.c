@@ -3118,7 +3118,11 @@ static void Lua_Event_Touch(world_t *w, wedict_t *s, wedict_t *o, trace_t *trace
 static void Lua_Event_Think(world_t *w, wedict_t *s)
 {
 	pr_global_struct->self = EDICT_TO_PROG(w->progs, s);
-	pr_global_struct->other = EDICT_TO_PROG(w->progs, &w->edicts[tc_sv_current_bsp_index]);
+#ifdef TEMPORALCORTEX
+	pr_global_struct->other = EDICT_TO_PROG(w->progs, EDICT_NUM_PB(w->progs, sv.world.world_indices[tc_sv_current_bsp_index]));
+#else
+	pr_global_struct->other = EDICT_TO_PROG(w->progs, &w->edicts);
+#endif
 
 #if 0
 	PR_ExecuteProgram (w->progs, s->v->think);

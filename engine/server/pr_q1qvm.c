@@ -2454,7 +2454,7 @@ static void QDECL Q1QVM_Event_Think(world_t *w, wedict_t *s)
 {
 	pr_global_struct->self = EDICT_TO_PROG(w->progs, s);
 #ifdef TEMPORALCORTEX
-	pr_global_struct->other = EDICT_TO_PROG(w->progs, &w->edicts[tc_sv_current_bsp_index]);
+	pr_global_struct->other = EDICT_TO_PROG(w->progs, EDICT_NUM_PB(w->progs, sv.world.world_indices[tc_sv_current_bsp_index]));
 #else
 	pr_global_struct->other = EDICT_TO_PROG(w->progs, &w->edicts);
 #endif

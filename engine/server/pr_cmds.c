@@ -675,7 +675,11 @@ static void QDECL SVPR_Event_Touch(world_t *w, wedict_t *s, wedict_t *o, trace_t
 static void QDECL SVPR_Event_Think(world_t *w, wedict_t *s)
 {
 	pr_global_struct->self = EDICT_TO_PROG(w->progs, s);
+#ifdef TEMPORALCORTEX
+	pr_global_struct->other = EDICT_TO_PROG(w->progs, EDICT_NUM_PB(w->progs, sv.world.world_indices[tc_sv_current_bsp_index]));
+#else
 	pr_global_struct->other = EDICT_TO_PROG(w->progs, &w->edicts);
+#endif
 
 	if (!s->v->think)
 		Con_Printf("SSQC entity \"%s\" has nextthink with no think function\n", PR_GetString(w->progs, s->v->classname));
@@ -11961,40 +11965,6 @@ void QCBUILTIN PF_EntityTimePeriod(pubprogfuncs_t *prinst, struct globalvars_s *
 
 	G_FLOAT(OFS_RETURN) = edict->bspnum;
 }
-
-void QCBUILTIN PF_runthinkfunctions(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
-{
-	wedict_t *ed;
-	int i, j;
-	float thinktime;
-
-	for (i = 0; i < sv.world.num_edicts; i++)
-	{
-		ed = WEDICT_NUM_PB(prinst, i);
-
-		for (j = 0; j < MAX_THINKFUNCS; j++)
-		{
-			if (!ed->xv->thinkfuncs[j])
-				break;	// Missi: General case (2026.11.29)
-
-			thinktime = ed->xv->thinkfuncs_times[j];
-
-			if (thinktime <= 0.0f)
-				continue;
-
-			if (thinktime > sv.world.physicstime + host_frametime)
-				continue;
-
-			if (thinktime < sv.world.physicstime)
-				thinktime = sv.world.physicstime;
-
-			ed->xv->thinkfuncs_times[j] = 0.0f;
-
-			pr_global_struct->self = EDICT_TO_PROG(prinst, ed);
-			PR_ExecuteProgram(prinst, ed->xv->thinkfuncs[j]);
-		}
-	}
-}
 #endif
 
 void SV_Prompt_Resend(client_t *client)
@@ -13361,7 +13331,8 @@ static BuiltinList_t BuiltinList[] = {				//nq	qw		h2		ebfs
 	{"getentitytimeperiod",									PF_EntityTimePeriod,0,0,0,748,	"float(entity e)", "Obtains the current time period for a specific entity."},
 	{"rotatequaternion",									PF_rotatequaternion,0,0,0,749,	"vector(vector angles, vector origin, vector axis, float degrees)", "Takes a Euler angle vector, converts it to a quaternion, rotates it, and then writes the result."},
 	{"rotateaxisangle",										PF_rotateaxisangle,0,0,0,750,	"vector(vector angles, vector axis, float degrees)", "Takes a Euler angle vector, converts it to an axis-angle representation, rotates it, and then returns the result."},
-	{"runthinkfunctions",									PF_runthinkfunctions,0,0,0,751,	"void()", "Runs all entries in the thinkfuncs field, if they exist. This is handled in C because of performance constraints with QuakeC."},
+	{"addthinkfunction",									PF_addthinkfunction,0,0,0,751,	"void(entity ent, void() func, float nextthink)", "Adds an extra think function to an entity, parsed entirely in C due to performance reasons."},
+	{"removethinkfunction",									PF_removethinkfunction,0,0,0,752,	"void(entity ent, void() func)", "Removes an extra think function from an entity. Note that the time for that think index is also set to 0."},
 #endif
 	{"getrmqeffectsversion",PF_Ignore,		0,		0,		0,		666,	"DEP float()" STUB},
 	//don't exceed sizeof(pr_builtin)/sizeof(pr_builtin[0]) (currently 1024) without modifing the size of pr_builtin
@@ -14445,7 +14416,7 @@ void PR_DumpPlatform_f(void)
 		{"cursor_entitynumber",	".entity", NQ,		D("For DP compat only.")},
 
 #ifdef TEMPORALCORTEX
-		{"ServerShutdown",		"void()", TC, D("Called once the server shuts down.")},
+		{"ServerShutdown",		"void()", TC, 			D("Called once the server shuts down.")},
 #endif
 
 #undef comfieldfloatdep
