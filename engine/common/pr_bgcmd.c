@@ -7115,6 +7115,50 @@ void QCBUILTIN PF_rotateaxisangle(pubprogfuncs_t *prinst, struct globalvars_s *p
 	EulerToAxisAngle(frame, rotation4, axis, ang);
 	AxisAngleToEuler(rotation4, G_VECTOR(OFS_RETURN));
 }
+
+void QCBUILTIN PF_addthinkfunction(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+{
+	wedict_t *ed = G_WEDICT(prinst, OFS_PARM0);
+	func_t fnc = G_FUNCTION(OFS_PARM1);
+	double newtime = G_FLOAT(OFS_PARM2);
+	int i;
+
+	if (!ed || !fnc)
+		return;
+
+	for (i = 0; i < MAX_THINKFUNCS; i++)
+	{
+		if (ed->xv->thinkfuncs[i] == fnc)
+		{
+			ed->xv->thinkfuncs_times[i] = newtime;
+			return;
+		}
+		if (!ed->xv->thinkfuncs[i])
+			break;
+	}
+
+	ed->xv->thinkfuncs[i] = fnc;
+	ed->xv->thinkfuncs_times[i] = newtime;
+}
+
+void QCBUILTIN PF_removethinkfunction(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+{
+	wedict_t *ed = G_WEDICT(prinst, OFS_PARM0);
+	func_t fnc = G_FUNCTION(OFS_PARM1);
+	int i;
+
+	if (!ed || !fnc)
+		return;
+
+	for (i = 0; i < MAX_THINKFUNCS; i++)
+	{
+		if (ed->xv->thinkfuncs[i] == fnc)
+			break;
+	}
+
+	ed->xv->thinkfuncs[i] = 0;
+	ed->xv->thinkfuncs_times[i] = 0.0;
+}
 #endif
 
 //Vector functions
