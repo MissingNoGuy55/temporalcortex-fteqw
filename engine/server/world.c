@@ -215,6 +215,11 @@ ENTITY AREA CHECKING
 */
 
 #if defined(Q2SERVER) || !defined(USEAREAGRID)
+
+#ifdef TEMPORALCORTEX
+#define Q2EDICT_NUM(i) (q2edict_t*)((char *)ge->edicts+(i)*ge->edict_size)
+#endif
+
 /*
 ===============
 SV_CreateAreaNode
@@ -794,7 +799,7 @@ void VARGS WorldQ2_LinkEdict(world_t *w, q2edict_t *ent)
 		WorldQ2_UnlinkEdict (w, ent);	// unlink from old position
 		
 #ifdef TEMPORALCORTEX
-	if (ent == ge->edicts || ent < ge->edicts)
+	if (ent == ge->edicts || ent < &ge->edicts[tc_sv_loaded_bsps])
 		return;		// don't add the world
 #else
 	if (ent == ge->edicts)
@@ -803,6 +808,11 @@ void VARGS WorldQ2_LinkEdict(world_t *w, q2edict_t *ent)
 
 	if (!ent->inuse)
 		return;
+
+#ifdef TEMPORALCORTEX
+	if (ent->bspnum != tc_sv_current_bsp_index)
+		return;
+#endif
 
 	// set the size
 	VectorSubtract (ent->maxs, ent->mins, ent->size);
