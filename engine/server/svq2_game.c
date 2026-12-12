@@ -523,6 +523,9 @@ static void VARGS PFQ2_setmodel (q2edict_t *ent, const char *name)
 {
 	int		i;
 	model_t	*mod;
+#ifdef TEMPORALCORTEX
+	char	fixup[256];
+#endif
 
 	if (!name)
 	{
@@ -531,7 +534,19 @@ static void VARGS PFQ2_setmodel (q2edict_t *ent, const char *name)
 		return;
 	}
 
+#ifdef TEMPORALCORTEX
+	if (name[0] == '*')
+	{
+		snprintf(fixup, sizeof(fixup), "%s:%s", name, sv.modelname[ent->bspnum]);
+		i = SVQ2_ModelIndex (fixup);
+	}
+	else
+	{
+		i = SVQ2_ModelIndex (name);
+	}
+#else
 	i = SVQ2_ModelIndex (name);
+#endif
 		
 //	ent->model = name;
 	ent->s.modelindex = i;
