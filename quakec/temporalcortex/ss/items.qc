@@ -2118,9 +2118,6 @@ void(float ammotype) DropWeapon =
 	item = W_SpawnWeapon(self.origin + '0 0 24', self.tc_currentweapon.classname);
 	item.avelocity = '300 500 1000';
 	item.velocity = normalize(self.origin) * 500;
-
-	item.nextthink = time + 120;	// remove after 2 minutes
-	item.think = SUB_Remove;
 };
 #endif
 

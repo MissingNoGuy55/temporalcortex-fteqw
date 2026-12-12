@@ -479,8 +479,17 @@ entity() SelectSpawnPoint =
 		lastspawn = find(lastspawn, classname, "info_player_coop");
 		if (lastspawn == world)
 			lastspawn = find (lastspawn, classname, "info_player_start");
+#ifdef TEMPORALCORTEX
+		if (lastspawn != world)
+		{
+			// Missi: Don't choose spawnpoints in other time periods (2026.12.5)
+			if (getentitytimeperiod(lastspawn) == getworldtimeperiod())
+				return lastspawn;
+		}
+#else
 		if (lastspawn != world)
 			return lastspawn;
+#endif
 	}
 	else if (deathmatch)
 	{
@@ -488,6 +497,26 @@ entity() SelectSpawnPoint =
 		while (1)
 		{
 			spot = find(spot, classname, "info_player_deathmatch");
+#ifdef TEMPORALCORTEX
+			if (spot != world && getentitytimeperiod(spot) == getworldtimeperiod())
+			{
+				if (spot == lastspawn)
+					return lastspawn;
+				pcount = 0;
+				thing = findradius(spot.origin, 32);
+				while(thing)
+				{
+					if (thing.classname == "player")
+						pcount = pcount + 1;
+					thing = thing.chain;
+				}
+				if (pcount == 0)
+				{
+					lastspawn = spot;
+					return spot;
+				}
+			}
+#else
 			if (spot != world)
 			{
 				if (spot == lastspawn)
@@ -506,6 +535,7 @@ entity() SelectSpawnPoint =
 					return spot;
 				}
 			}
+#endif
 		}
 	}
 
@@ -621,9 +651,9 @@ float(entity to, float fl) SendPlayer =
 	return TRUE;
 };
 
-void(float num) TestThink =
+void() TestThink =
 {
-	self.thinkfuncs_times[num] = time + 1;
+	addthinkfunction(self, TestThink, time + 1);
 };
 
 /*
@@ -663,7 +693,7 @@ void() PutClientInServer =
 	self.items2 = self.items2 | IT2_GRAPPLING_HOOK;
 	self.timeperiod = getworldtimeperiod();
 
-	AddThinkFunctionToEntity(self, TestThink, time);
+	addthinkfunction(self, TestThink, time + 1);
 #endif
 
 	self.SendEntity = SendPlayer;

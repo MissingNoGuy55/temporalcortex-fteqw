@@ -595,7 +595,7 @@ void() heli_spinout =
 		self.death_explosion_stage++;
 	}
 
-	self.SendFlags = FULLSEND;
+	self.SendFlags |= (SENDFLAG_ORIGIN | SENDFLAG_ANGLES);
 	self.nextthink = time;
 };
 
@@ -719,10 +719,8 @@ float(entity toplayer, float fl) SendHeli =
 		WriteShort (MSG_ENTITY, self.avelocity_z*(256/360));
 	}
 
-	if (fl & SENDFLAG_MODEL)
-		WriteString (MSG_ENTITY, self.model);
 	if (fl & SENDFLAG_MODELINDEX)
-		WriteLong (MSG_ENTITY, self.modelindex);
+		WriteShort (MSG_ENTITY, self.modelindex);
 
 	WriteEntity (MSG_ENTITY, self.owner);
 
@@ -776,8 +774,8 @@ void() func_helicopter =
 	self.lastangleupdate = self.angles;
 
 	self.starttime = time;
-	self.SendEntity = SendHeli;
-	self.SendFlags = FULLSEND;
+	//self.SendEntity = SendHeli;
+	//self.SendFlags = FULLSEND;
 };
 
 void() heli_rotor_update_angle =
@@ -879,8 +877,8 @@ void() func_helicopter_rotor =
 	self.mount_offset = VEC_ORIGIN;
 	self.mount_distance = 0;
 
-	self.SendEntity = SendHeli;
-	self.SendFlags = FULLSEND;
+	//self.SendEntity = SendHeli;
+	//self.SendFlags = FULLSEND;
 };
 
 void() rotor_mountpoint_think =
@@ -952,8 +950,8 @@ void() func_helicopter_rotormount =
 	self.nextthink = time;		// Missi: Needs to find the helicopter before func_helicopter_rotor
 
 	self.starttime = time;
-	self.SendEntity = SendHeli;
-	self.SendFlags = FULLSEND;
+	//self.SendEntity = SendHeli;
+	//self.SendFlags = FULLSEND;
 }
 
 void() turret_think =
@@ -1138,8 +1136,8 @@ void() monster_army_helicopter =
 	self.death_explosion_stage = 0;
 
 	self.starttime = time;
-	self.SendEntity = SendHeli;
-	self.SendFlags = FULLSEND;
+	//self.SendEntity = SendHeli;
+	//self.SendFlags = FULLSEND;
 };
 
 

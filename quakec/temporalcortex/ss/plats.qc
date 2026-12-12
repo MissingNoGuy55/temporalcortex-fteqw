@@ -391,53 +391,47 @@ void() tracktrain_use =
 	tracktrain_next();
 };
 
-void(float num) tracktrain_adjust_angle =
+void() tracktrain_adjust_angle =
 {
 	local float td;
 	local float dot, dest, dist, pathdist;
 	local vector dir;
 
-	if (!(self.spawnflags & SF_TRACKTRAIN_FIXED_ORIENTATION))
+	makevectors(self.angles);
+	dir = normalize(self.goalentity.origin - self.origin);
+	dot = -dotproduct(dir, v_right);
+
+	if (dot > 0.001)
 	{
-		makevectors(self.angles);
-		dir = normalize(self.goalentity.origin - self.origin);
-		dot = -dotproduct(dir, v_right);
+		td = time - self.starttime;
+		self.starttime = time;
 
-		if (dot > 0.001)
+		if (self.style == 0)	// Missi: Instantly at path_corner entities (2026.1.24)
 		{
-			td = time - self.starttime;
-			self.starttime = time;
-
-			if (self.style == 0)	// Missi: Instantly at path_corner entities (2026.1.24)
-			{
-				self.angles = self.goalangle;
-			}
-			else if (self.style == 1) // Missi: Linear blend (2026.1.24)
-			{
-				self.angles += dir * (dot + td);
-			}
-			else if (self.style == 2) // Missi: Ease in/out (2026.1.24)
-			{
-				if (!self.oldorigin)
-					self.oldorigin = self.goalentity.origin - self.origin;
-
-				dist = vlen(self.goalentity.origin - self.origin);
-				pathdist = vlen(self.oldorigin);
-
-				if (dist < (pathdist - self.wheels))
-					self.angles += dir * (dot + td);
-			}
-
-			if (self.spawnflags & SF_TRACKTRAIN_NO_PITCH)
-				self.angles_x = 0;
-			else
-				self.angles_x *= autocvar(r_meshpitch, -1);
-
-			self.source = self.origin;
-			self.SendFlags = FULLSEND;
-
-			self.thinkfuncs_times[num] = self.ltime;
+			self.angles = self.goalangle;
 		}
+		else if (self.style == 1) // Missi: Linear blend (2026.1.24)
+		{
+			self.angles += dir * (dot + td);
+		}
+		else if (self.style == 2) // Missi: Ease in/out (2026.1.24)
+		{
+			if (!self.oldorigin)
+				self.oldorigin = self.goalentity.origin - self.origin;
+
+			dist = vlen(self.goalentity.origin - self.origin);
+			pathdist = vlen(self.oldorigin);
+
+			if (dist < (pathdist - self.wheels))
+				self.angles += dir * (dot + td);
+		}
+
+		if (self.spawnflags & SF_TRACKTRAIN_NO_PITCH)
+			self.angles_x = 0;
+		else
+			self.angles_x *= autocvar(r_meshpitch, -1);
+
+		addthinkfunction(self, tracktrain_adjust_angle, self.ltime + 0.1);
 	}
 };
 
@@ -449,9 +443,8 @@ void() tracktrain_wait =
 		sound (self, CHAN_VOICE, self.noise, 1, ATTN_NORM, 100, SOUNDFLAG_FOLLOW);
 	}
 	else
-		self.nextthink = self.ltime + frametime;
+		self.nextthink = time + frametime;
 
-	AddThinkFunctionToEntity (self, tracktrain_adjust_angle, time);
 	self.think = tracktrain_next;
 };
 
@@ -461,9 +454,6 @@ void() tracktrain_next =
 
 	targ = find (world, targetname, self.target);
 	self.target = targ.target;
-
-	self.source = self.origin;
-	self.SendFlags |= SENDFLAG_ORIGIN | SENDFLAG_ANGLES;
 
 	if (!self.target)
 		return;
@@ -482,10 +472,16 @@ void() tracktrain_next =
 
 	sound (self, CHAN_VOICE, self.noise1, 1, ATTN_NORM);
 
-	self.oldorigin = VEC_ORIGIN;
+	addthinkfunction (self, tracktrain_adjust_angle, time + frametime);
 
-	AddThinkFunctionToEntity (self, tracktrain_adjust_angle, time);
 	SUB_CalcMove (targ2.origin, self.speed, tracktrain_wait);
+};
+
+void() TransmitPlat =
+{
+	self.source = self.origin;
+	self.SendFlags |= (SENDFLAG_ORIGIN | SENDFLAG_ANGLES | SENDFLAG_VELOCITY);
+	addthinkfunction (self, TransmitPlat, time + frametime);
 };
 
 void() tracktrain_find =
@@ -513,19 +509,20 @@ void() tracktrain_find =
 		sound (self, CHAN_VOICE, self.noise, 1, ATTN_NORM, 100, SOUNDFLAG_FOLLOW);
 	}
 
-	// AddThinkFunctionToEntity(self, tracktrain_adjust_angle, self.ltime);
-	// AddThinkFunctionToEntity(self, TransmitPlat, self.ltime);
+	addthinkfunction(self, tracktrain_adjust_angle, time + frametime);
+	addthinkfunction(self, TransmitPlat, time + frametime);
 };
 
 float(entity toplayer, float fl) SendPlat =
 {
-	vector v;
+	local vector v;
 
-	v = self.source + self.velocity * (time-self.starttime);
+	v = self.origin + self.velocity * (time - self.starttime);
 	self.starttime = time;
 
 	WriteByte (MSG_ENTITY, CLASS_PLAT);
 	WriteLong (MSG_ENTITY, fl);
+	WriteByte (MSG_ENTITY, self.spawnflags & SF_TRACKTRAIN_NO_PITCH);
 
 	if (fl & SENDFLAG_ORIGIN)
 	{
@@ -535,21 +532,17 @@ float(entity toplayer, float fl) SendPlat =
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
-		WriteShort (MSG_ENTITY, self.angles_x*(256/360));
-		WriteShort (MSG_ENTITY, self.angles_y*(256/360));
-		WriteShort (MSG_ENTITY, self.angles_z*(256/360));
+		if (!(self.spawnflags & SF_TRACKTRAIN_NO_PITCH))
+			WriteChar (MSG_ENTITY, self.angles_x * (128/360));
+
+		WriteChar (MSG_ENTITY, self.angles_y * (128/360));
+		WriteChar (MSG_ENTITY, self.angles_z * (128/360));
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		WriteShort (MSG_ENTITY, self.velocity_x*(128/256));
-		WriteShort (MSG_ENTITY, self.velocity_y*(128/256));
-		WriteShort (MSG_ENTITY, self.velocity_z*(128/256));
-	}
-	if (fl & SENDFLAG_AVELOCITY)
-	{
-		WriteShort (MSG_ENTITY, self.avelocity_x*(256/360));
-		WriteShort (MSG_ENTITY, self.avelocity_y*(256/360));
-		WriteShort (MSG_ENTITY, self.avelocity_z*(256/360));
+		WriteChar (MSG_ENTITY, self.velocity_x * (128/65535));
+		WriteChar (MSG_ENTITY, self.velocity_y * (128/65535));
+		WriteChar (MSG_ENTITY, self.velocity_z * (128/65535));
 	}
 
 	if (fl & SENDFLAG_MODELINDEX)
@@ -610,8 +603,8 @@ void() func_tracktrain =
 	self.nextthink = self.ltime + 0.1;
 	self.think = tracktrain_find;
 
-	self.starttime = time;
 	self.source = self.origin;
+	self.starttime = time;
 	self.SendEntity = SendPlat;
 	self.SendFlags = FULLSEND;
 };

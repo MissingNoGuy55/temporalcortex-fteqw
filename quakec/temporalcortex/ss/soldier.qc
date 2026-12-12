@@ -668,6 +668,7 @@ void() monster_army =
 		self.timeperiod = 0;
 
 	//self.SendEntity = SendSoldier;
+	//self.SendFlags = FULLSEND;
 
 	walkmonster_start ();
 };
@@ -747,6 +748,9 @@ void() monster_army_gunner =
 	}
 
 	self.tc_currentweapon = W_AddWeaponToEntity(self, stringpool_get_string("weapon_uzi"));
+
+	//self.SendEntity = SendSoldier;
+	//self.SendFlags = FULLSEND;
 
 	walkmonster_start ();
 };
@@ -828,6 +832,9 @@ void() monster_army_grenadier =
 		self.relationship_group_neutral = RELATION_MILITARY_PRESENT_NEUTRAL;
 	}
 
+	//self.SendEntity = SendSoldier;
+	//self.SendFlags = FULLSEND;
+
 	walkmonster_start ();
 };
 
@@ -906,6 +913,9 @@ void() monster_army_rocketeer =
 		self.relationship_group_fear = RELATION_MILITARY_PRESENT_FEAR;
 		self.relationship_group_neutral = RELATION_MILITARY_PRESENT_NEUTRAL;
 	}
+
+	//self.SendEntity = SendSoldier;
+	//self.SendFlags = FULLSEND;
 
 	walkmonster_start ();
 };

@@ -49,13 +49,9 @@ nonstatic void(float isnew) ParseHeliClass =
 		self.avelocity_z = readshort()*(360/256);
 	}
 
-	if (fl & SENDFLAG_MODEL)
-	{
-		setmodel (self, readstring());
-	}
 	if (fl & SENDFLAG_MODELINDEX)
 	{
-		setmodelindex (self, readlong());
+		setmodelindex (self, readshort());
 	}
 
 	ent = readentitynum ();

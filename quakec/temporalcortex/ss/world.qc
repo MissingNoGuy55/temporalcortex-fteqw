@@ -455,10 +455,6 @@ void() StartFrame =
 	teamplay = cvar("teamplay");
 	skill = cvar("skill");
 
-#ifdef TEMPORALCORTEX
-	runthinkfunctions();
-#endif
-
 	framecount = framecount + 1;
 };
 

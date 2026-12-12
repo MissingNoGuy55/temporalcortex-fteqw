@@ -100,17 +100,12 @@ float() BulletProject =
 
 float() WeaponProject =
 {
-	self.origin = self.source + self.velocity * (time - self.starttime);
-
-	makevectors(VEC_ORIGIN);
+	setorigin(self, self.source + self.velocity * (time - self.starttime));
 
 	drawpic(project(self.origin + v_up * 32), "face_inv", '32 32 32', '1 1 1', 1, 0);
 
 	return PREDRAW_AUTOADD;
 };
-
-entity hook_owner;
-vector hook_owner_pos;
 
 nonstatic void(float isnew) ParseBulletClass =
 {
@@ -129,15 +124,15 @@ nonstatic void(float isnew) ParseBulletClass =
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
-		self.angles_x = (readbyte()*360)/256;
-		self.angles_y = (readbyte()*360)/256;
+		self.angles_x = readchar() * (360/128);
+		self.angles_y = readchar() * (360/128);
 		self.angles_z = 0;
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		self.velocity_x = readchar()*128;
-		self.velocity_y = readchar()*128;
-		self.velocity_z = readchar()*128;
+		self.velocity_x = readchar() * (65535/128);
+		self.velocity_y = readchar() * (65535/128);
+		self.velocity_z = readchar() * (65535/128);
 	}
 	if (fl & SENDFLAG_MODELINDEX)
 	{
@@ -169,28 +164,43 @@ nonstatic void(float isnew) ParseWeaponClass =
 
 	if (fl & SENDFLAG_ANGLES)
 	{
-		self.angles_x = (readshort()*360)/256;
-		self.angles_y = (readshort()*360)/256;
+		self.angles_x = readchar()*(360/256);
+		self.angles_y = readchar()*(360/256);
 		self.angles_z = 0;
 	}
 
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		self.velocity_x = readcoord();
-		self.velocity_y = readcoord();
-		self.velocity_z = readcoord();
+		self.velocity_x = readchar()*(65535/128);
+		self.velocity_y = readchar()*(65535/128);
+		self.velocity_z = readchar()*(65535/128);
 	}
-
 	if (fl & SENDFLAG_AVELOCITY)
 	{
-		self.avelocity_x = readcoord();
-		self.avelocity_y = readcoord();
-		self.avelocity_z = readcoord();
+		self.avelocity_x = readchar()*(360/256);
+		self.avelocity_y = readchar()*(360/256);
+		self.avelocity_z = readchar()*(360/256);
+	}
+	if (fl & SENDFLAG_MINS)
+	{
+		self.mins_x = readcoord();
+		self.mins_y = readcoord();
+		self.mins_z = readcoord();
+	}
+	if (fl & SENDFLAG_MAXS)
+	{
+		self.maxs_x = readcoord();
+		self.maxs_y = readcoord();
+		self.maxs_z = readcoord();
 	}
 
 	if (fl & SENDFLAG_MODEL)
 	{
 		setmodel(self, readstring());
+	}
+	if (fl & SENDFLAG_MODELINDEX)
+	{
+		setmodelindex(self, readshort());
 	}
 
 	ent = readentitynum ();
@@ -202,16 +212,8 @@ nonstatic void(float isnew) ParseWeaponClass =
 
 float() GrapplingHookProject =
 {
-	local vector oldorg;
-
-	oldorg = self.origin;
-	hook_owner_pos = hook_owner.origin;
-	self.origin = self.source + self.velocity * (time - self.starttime);
-
 	dynamiclight_add (self.origin, 60, '1 1 1');
-	drawline3d (2, hook_owner_pos, self.origin, '0.25 0.25 0.25', 1.0);
-
-	makevectors (self.angles);
+	drawline3d (2, player_local.origin, self.origin, '0.25 0.25 0.25', 1.0);
 
 	return PREDRAW_AUTOADD;
 };
@@ -227,15 +229,15 @@ nonstatic void(float isnew) ParseGrapplingHookClass =
 
 	if (fl & SENDFLAG_ORIGIN)
 	{
-		self.source_x = readcoord();
-		self.source_y = readcoord();
-		self.source_z = readcoord();
+		self.origin_x = readcoord();
+		self.origin_y = readcoord();
+		self.origin_z = readcoord();
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
-		self.angles_x = readbyte()*(360/256);	//not really needed for ourselves, but useful when its showing a different player.
-		self.angles_y = readbyte()*(360/256);
-		self.angles_z = readbyte()*(360/256);
+		self.angles_x = readchar()*(360/128);	//not really needed for ourselves, but useful when its showing a different player.
+		self.angles_y = readchar()*(360/128);
+		self.angles_z = readchar()*(360/128);
 
 		self.angles_x*=autocvar(r_meshpitch,-1);
 		makevectors(self.angles);
@@ -243,32 +245,24 @@ nonstatic void(float isnew) ParseGrapplingHookClass =
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		self.velocity_x = readshort()*8;
-		self.velocity_y = readshort()*8;
-		self.velocity_z = readshort()*8;
+		self.velocity_x = readchar()*(65535/128);
+		self.velocity_y = readchar()*(65535/128);
+		self.velocity_z = readchar()*(65535/128);
 	}
 	if (fl & SENDFLAG_AVELOCITY)
 	{
-		self.avelocity_x = readshort()*8;
-		self.avelocity_y = readshort()*8;
-		self.avelocity_z = readshort()*8;
+		self.avelocity_x = readangle()*(360/256);
+		self.avelocity_y = readangle()*(360/256);
+		self.avelocity_z = readangle()*(360/256);
 	}
 
-	if (fl & SENDFLAG_MINS)
+	if (fl & SENDFLAG_MODELINDEX)
 	{
-		self.mins_x = readshort()*8;
-		self.mins_y = readshort()*8;
-		self.mins_z = readshort()*8;
-	}
-	if (fl & SENDFLAG_MAXS)
-	{
-		self.maxs_x = readshort()*8;
-		self.maxs_y = readshort()*8;
-		self.maxs_z = readshort()*8;
+		setmodelindex(self, readshort());
 	}
 
 	ent = readentitynum();
-	hook_owner = findentity (world, entnum, ent);
+	self.owner = findentity (world, entnum, ent);
 
 	setmodelindex(self, self.modelindex);
 	self.drawmask = MASK_NORMAL;	//general view.
@@ -282,6 +276,46 @@ float() GrenadeProject =
 	return PREDRAW_AUTOADD;
 };
 
+#ifdef TEMPORALCORTEX
+nonstatic void(float isnew) ParseGrenadeClass =
+{
+	local float ent;
+	local float fl;
+
+	fl = readlong();
+
+	if (fl & SENDFLAG_ORIGIN)
+	{
+		self.origin_x = readcoord();
+		self.origin_y = readcoord();
+		self.origin_z = readcoord();
+	}
+	if (fl & SENDFLAG_ANGLES)
+	{
+		self.angles_x = readchar() * (360/128);
+		self.angles_y = readchar() * (360/128);
+		self.angles_z = readchar() * (360/128);
+	}
+	if (fl & SENDFLAG_VELOCITY)
+	{
+		self.velocity_x = readchar() * (65535/128);
+		self.velocity_y = readchar() * (65535/128);
+		self.velocity_z = readchar() * (65535/128);
+	}
+
+	if (fl & SENDFLAG_MODELINDEX)
+	{
+		setmodelindex (self, readshort());
+	}
+
+	ent = readentitynum ();
+
+	self.owner = findentity (world, entnum, ent);
+
+	self.drawmask = MASK_NORMAL;	//general view.
+	self.predraw = GrenadeProject;
+};
+#else
 nonstatic void(float isnew) ParseGrenadeClass =
 {
 	local float ent;
@@ -337,6 +371,7 @@ nonstatic void(float isnew) ParseGrenadeClass =
 	self.drawmask = MASK_NORMAL;	//general view.
 	self.predraw = GrenadeProject;
 };
+#endif
 
 vector(float dm) VelocityForDamage =
 {
