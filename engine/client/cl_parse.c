@@ -9596,25 +9596,27 @@ isillegible:
 		case 34:	// Missi: svcq2tc_timeperiod (2025.9.21)
 			if (cls.protocol_q2 == PROTOCOL_VERSION_Q2EX)
 			{
-		//case svcq2ex_achievement:
 				bspindex = MSG_ReadShort();
+				pvscache_t pvscache;
 
 				S_GetMusicInfo(0, &tracktime, &duration, tracktitle, sizeof(tracktitle));
 				tc_snd_positions[tc_cl_current_bsp_index] = tracktime;
-
 				R_SetSky(cl.skyname[bspindex], bspindex);
 
-				// Missi: Any Dlights at this point are considered stale, and the renderer will crash
-				// if it tries to render stale shadow data for them (2026.7.30)
 				CLTC_ClearDLights();
 
 				tc_cl_current_bsp_index = bspindex;
 				track = MSG_ReadShort();
 				Media_NumberedTrack(track, track, bspindex);
 
+				CLTC_ClearDLights();
+
 				memset(cl.levelname, 0, sizeof(cl.levelname));
 
 				Q_strncpyz(cl.levelname, MSG_ReadString(), sizeof(cl.levelname));
+
+				r_worldentity.model = cl.worldmodel[tc_cl_current_bsp_index];
+				pmove.physents[0].model = cl.worldmodel[tc_cl_current_bsp_index];
 
 				CSQC_TC_ChangeLevelName(cl.levelname);
 
