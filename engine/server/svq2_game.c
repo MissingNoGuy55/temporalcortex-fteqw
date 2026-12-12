@@ -540,7 +540,7 @@ static void VARGS PFQ2_setmodel (q2edict_t *ent, const char *name)
 	if (name[0] == '*')
 	{
 #ifdef TEMPORALCORTEX
-		mod = Mod_FindName (Mod_FixName(name, sv.modelname[tc_sv_current_bsp_index]));
+		mod = Mod_FindName (Mod_FixName(name, sv.modelname[ent->bspnum]));
 #else
 		mod = Mod_FindName (Mod_FixName(name, sv.modelname));
 #endif
@@ -660,6 +660,12 @@ qboolean VARGS PFQ2_AreasConnected(unsigned int area1, unsigned int area2)
 }
 
 
+#ifdef TEMPORALCORTEX
+short VARGS PFQ2_CurrentBSPIndex(void)
+{
+	return tc_sv_current_bsp_index;
+}
+#endif
 
 
 #define	Q2ATTN_NONE				0	// full volume the entire level
@@ -1068,6 +1074,10 @@ qboolean SVQ2_InitGameProgs(void)
 	import.DebugGraph			= Q2SCR_DebugGraph;
 	import.SetAreaPortalState	= PFQ2_SetAreaPortalState;
 	import.AreasConnected		= PFQ2_AreasConnected;
+
+#ifdef TEMPORALCORTEX
+	import.CurrentBSPIndex		= PFQ2_CurrentBSPIndex;
+#endif
 
 	ge = (game_export_t *)SVQ2_GetGameAPI ((game_import_t*)&import);
 

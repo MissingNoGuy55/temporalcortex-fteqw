@@ -177,6 +177,9 @@ struct q2edict_s
 	int			clipmask;
 	q2edict_t		*owner;
 
+#ifdef TEMPORALCORTEX
+	short bspnum;
+#endif
 
 	// the game dll can add anything it wants after
 	// this point in the structure
@@ -270,6 +273,9 @@ typedef struct
 
 	void	(VARGS *DebugGraph) (float value, int color);
 
+#ifdef TEMPORALCORTEX
+	short	(VARGS *CurrentBSPIndex) (void);
+#endif
 
 	//kmq2 adds pak file stuff, which is certainly useful, but is only half the solution when homedirs are involved.
 } game_import_t;
@@ -339,8 +345,8 @@ typedef struct
 	short		world_indices[MAX_TIME_PERIODS];
 	short		num_loaded_bsps;
 
-	void		(VARGS *ChangeTimePeriod_Server) (short bspnum);
-	void		(VARGS *ChangeTimePeriod_Ent) (q2edict_t *ent, short bspnum);
+	void		(VARGS *ChangeTimePeriod_Server)(short bspnum);
+	void		(VARGS *ChangeTimePeriod_Entity)(q2edict_t *ent, short bspnum);
 	short		(*NumLoadedBSPs)(void);
 #endif
 } game_export_t;
