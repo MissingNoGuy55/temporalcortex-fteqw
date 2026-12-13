@@ -401,7 +401,7 @@ void() tracktrain_adjust_angle =
 	dir = normalize(self.goalentity.origin - self.origin);
 	dot = -dotproduct(dir, v_right);
 
-	if (dot > 0.001)
+	if (dot > 0.01 || dot < -0.01)
 	{
 		td = time - self.starttime;
 		self.starttime = time;
@@ -431,7 +431,7 @@ void() tracktrain_adjust_angle =
 		else
 			self.angles_x *= autocvar(r_meshpitch, -1);
 
-		addthinkfunction(self, tracktrain_adjust_angle, self.ltime + 0.1);
+		updatethinkfunction(self, tracktrain_adjust_angle, time + frametime);
 	}
 };
 
@@ -443,7 +443,7 @@ void() tracktrain_wait =
 		sound (self, CHAN_VOICE, self.noise, 1, ATTN_NORM, 100, SOUNDFLAG_FOLLOW);
 	}
 	else
-		self.nextthink = time + frametime;
+		self.nextthink = self.ltime + frametime;
 
 	self.think = tracktrain_next;
 };
@@ -472,16 +472,15 @@ void() tracktrain_next =
 
 	sound (self, CHAN_VOICE, self.noise1, 1, ATTN_NORM);
 
-	addthinkfunction (self, tracktrain_adjust_angle, time + frametime);
+	updatethinkfunction (self, tracktrain_adjust_angle, time + frametime);
 
 	SUB_CalcMove (targ2.origin, self.speed, tracktrain_wait);
 };
 
 void() TransmitPlat =
 {
-	self.source = self.origin;
 	self.SendFlags |= (SENDFLAG_ORIGIN | SENDFLAG_ANGLES | SENDFLAG_VELOCITY);
-	addthinkfunction (self, TransmitPlat, time + frametime);
+	updatethinkfunction (self, TransmitPlat, time + frametime);
 };
 
 void() tracktrain_find =
@@ -508,9 +507,6 @@ void() tracktrain_find =
 
 		sound (self, CHAN_VOICE, self.noise, 1, ATTN_NORM, 100, SOUNDFLAG_FOLLOW);
 	}
-
-	addthinkfunction(self, tracktrain_adjust_angle, time + frametime);
-	addthinkfunction(self, TransmitPlat, time + frametime);
 };
 
 float(entity toplayer, float fl) SendPlat =
@@ -604,9 +600,12 @@ void() func_tracktrain =
 	self.think = tracktrain_find;
 
 	self.source = self.origin;
-	self.starttime = time;
+	self.starttime = self.ltime;
 	self.SendEntity = SendPlat;
 	self.SendFlags = FULLSEND;
+
+	addthinkfunction (self, tracktrain_adjust_angle, time + frametime);
+	addthinkfunction (self, TransmitPlat, time + frametime);
 };
 
 /*QUAKED path_track (1 0.5 0) (-8 -8 -8) (8 8 8)
