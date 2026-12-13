@@ -557,6 +557,15 @@ void QDECL World_LinkEdict (world_t *w, wedict_t *ent, qboolean touch_triggers)
 	pvec_t *maxs;
 	int solid;
 
+#ifdef TEMPORALCORTEX
+#ifdef HAVE_SERVER
+	if ( ent->bspnum != tc_sv_current_bsp_index )
+#elif defined( HAVE_CLIENT )
+	if ( ent->bspnum != tc_cl_current_bsp_index )
+#endif
+		return;
+#endif
+
 #ifdef USEAREAGRID
 	World_UnlinkEdict (ent);	// unlink from old position
 #else
