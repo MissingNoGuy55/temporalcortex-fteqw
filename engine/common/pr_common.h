@@ -475,6 +475,7 @@ void QCBUILTIN PF_rotateaxisangle(pubprogfuncs_t *prinst, struct globalvars_s *p
 void QCBUILTIN PF_axisangletoeuler(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals);
 void QCBUILTIN PF_addthinkfunction(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals);
 void QCBUILTIN PF_removethinkfunction(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals);
+void QCBUILTIN PF_updatethinkfunction(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals);
 #endif
 void QCBUILTIN PF_CL_drawfill (pubprogfuncs_t *prinst, struct globalvars_s *pr_globals);
 void QCBUILTIN PF_CL_drawsetcliparea (pubprogfuncs_t *prinst, struct globalvars_s *pr_globals);

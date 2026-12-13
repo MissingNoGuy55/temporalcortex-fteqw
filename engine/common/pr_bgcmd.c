@@ -7120,7 +7120,7 @@ void QCBUILTIN PF_addthinkfunction(pubprogfuncs_t *prinst, struct globalvars_s *
 {
 	wedict_t *ed = G_WEDICT(prinst, OFS_PARM0);
 	func_t fnc = G_FUNCTION(OFS_PARM1);
-	double newtime = G_FLOAT(OFS_PARM2);
+	float newtime = G_FLOAT(OFS_PARM2);
 	int i;
 
 	if (!ed || !fnc)
@@ -7128,17 +7128,13 @@ void QCBUILTIN PF_addthinkfunction(pubprogfuncs_t *prinst, struct globalvars_s *
 
 	for (i = 0; i < MAX_THINKFUNCS; i++)
 	{
-		if (ed->xv->thinkfuncs[i] == fnc)
-		{
-			ed->xv->thinkfuncs_times[i] = newtime;
-			return;
-		}
 		if (!ed->xv->thinkfuncs[i])
+		{
+			ed->xv->thinkfuncs[i] = fnc;
+			ed->xv->thinkfuncs_times[i] = newtime;
 			break;
+		}
 	}
-
-	ed->xv->thinkfuncs[i] = fnc;
-	ed->xv->thinkfuncs_times[i] = newtime;
 }
 
 void QCBUILTIN PF_removethinkfunction(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
@@ -7153,11 +7149,32 @@ void QCBUILTIN PF_removethinkfunction(pubprogfuncs_t *prinst, struct globalvars_
 	for (i = 0; i < MAX_THINKFUNCS; i++)
 	{
 		if (ed->xv->thinkfuncs[i] == fnc)
+		{
+			ed->xv->thinkfuncs[i] = 0;
+			ed->xv->thinkfuncs_times[i] = 0.0;
 			break;
+		}
 	}
+}
 
-	ed->xv->thinkfuncs[i] = 0;
-	ed->xv->thinkfuncs_times[i] = 0.0;
+void QCBUILTIN PF_updatethinkfunction(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+{
+	wedict_t *ed = G_WEDICT(prinst, OFS_PARM0);
+	func_t fnc = G_FUNCTION(OFS_PARM1);
+	float newtime = G_FLOAT(OFS_PARM2);
+	int i;
+
+	if (!ed || !fnc)
+		return;
+
+	for (i = 0; i < MAX_THINKFUNCS; i++)
+	{
+		if (ed->xv->thinkfuncs[i] == fnc)
+		{
+			ed->xv->thinkfuncs_times[i] = newtime;
+			break;
+		}
+	}
 }
 #endif
 

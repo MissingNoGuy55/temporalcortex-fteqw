@@ -13333,6 +13333,7 @@ static BuiltinList_t BuiltinList[] = {				//nq	qw		h2		ebfs
 	{"rotateaxisangle",										PF_rotateaxisangle,0,0,0,750,	"vector(vector angles, vector axis, float degrees)", "Takes a Euler angle vector, converts it to an axis-angle representation, rotates it, and then returns the result."},
 	{"addthinkfunction",									PF_addthinkfunction,0,0,0,751,	"void(entity ent, void() func, float nextthink)", "Adds an extra think function to an entity, parsed entirely in C due to performance reasons."},
 	{"removethinkfunction",									PF_removethinkfunction,0,0,0,752,	"void(entity ent, void() func)", "Removes an extra think function from an entity. Note that the time for that think index is also set to 0."},
+	{"updatethinkfunction",									PF_updatethinkfunction,0,0,0,753,	"void(entity ent, void() func, float newtime)", "Updates a think function's next execution time. Basically a fancy self.nextthink for multiple think functions."},
 #endif
 	{"getrmqeffectsversion",PF_Ignore,		0,		0,		0,		666,	"DEP float()" STUB},
 	//don't exceed sizeof(pr_builtin)/sizeof(pr_builtin[0]) (currently 1024) without modifing the size of pr_builtin
