@@ -2403,8 +2403,6 @@ void WPhys_RunEntity (world_t *w, wedict_t *ent)
 			// it is possible to start that way
 			// by a trigger with a local time.
 
-		ent->xv->thinkfuncs_times[i] = 0.0f;
-
 		*w->g.time = w->physicstime;
 		*w->g.self = EDICT_TO_PROG(w->progs, ent);
 		PR_ExecuteProgram (w->progs, ent->xv->thinkfuncs[i]);
