@@ -471,7 +471,7 @@ void() trigger_teleport =
 };
 
 #ifdef TEMPORALCORTEX
-.entity total_transport_ents[255];
+.entity total_transport_ents[256];
 .float transport_idx;
 .float transport_time;
 .float do_transport;
@@ -482,27 +482,32 @@ void() trigger_timetravel_touch;
 
 void() trigger_timetravel_think =
 {
+	local entity e, foundent;
+	local vector org;
+	local float dista, distb;
+	local float i;
+
 	if (time > self.transport_time)
 	{
-		self.do_transport = true;
+		self.do_transport = TRUE;
 
-		self.transport_time = 0;
 		self.touch = trigger_timetravel_touch;
 		force_retouch = 2;
 	}
 	else
 	{
-		for (self.transport_idx = 0; self.total_transport_ents[self.transport_idx]; self.transport_idx++)
+		for (i = 0; i < self.entities_in_volume; i++)
 		{
-			local entity e, foundent;
-			local vector org = self.absmin + ((self.absmax - self.absmin) * 0.5);
+			org = self.absmin + ((self.absmax - self.absmin) * 0.5);
 
 			foundent = world;
+
+			dista = vlen((self.absmax - self.absmin) * 0.5);
 			e = findradius(org, vlen(self.absmax - self.absmin));
 
 			while (e)
 			{
-				if (e == self.total_transport_ents[self.transport_idx])
+				if (e == self.total_transport_ents[i])
 				{
 					//dprint("found entity: ");
 					//dprint(e.classname);
@@ -536,9 +541,12 @@ void() trigger_timetravel_think =
 					multicast(VEC_ORIGIN, MULTICAST_ALL);
 				}
 
-				if (vlen(foundent.origin - org) > vlen((self.absmax - self.absmin) * 0.5))
+				distb = vlen(foundent.origin - org);
+
+				if (dista < distb)
 				{
-					self.total_transport_ents[self.transport_idx] = world;
+					self.total_transport_ents[i] = world;
+					self.entities_in_volume--;
 
 					bprint(foundent.classname);
 					bprint(" left the time travel volume.\n");
@@ -552,11 +560,11 @@ void() trigger_timetravel_think =
 					}
 
 					multicast(VEC_ORIGIN, MULTICAST_ALL);
+
+					self.think = SUB_Null;
 				}
 			}
 		}
-
-		self.entities_in_volume = self.transport_idx;
 	}
 
 	self.nextthink = time;
@@ -564,13 +572,16 @@ void() trigger_timetravel_think =
 
 void() trigger_timetravel_restore_touch =
 {
+	self.do_transport = FALSE;
+	self.entities_in_volume = 0;
+
 	self.touch = trigger_timetravel_touch;
-	self.think = trigger_timetravel_think;
-	force_retouch = 2;
 };
 
 void() trigger_timetravel_touch =
 {
+	local float i;
+
 	if (self.spawnflags & PLAYER_ONLY)
 	{
 		if (other.classname != "player")
@@ -603,14 +614,14 @@ void() trigger_timetravel_touch =
 		if (self.entities_in_volume != curplayers)
 		{
 			//dprint("FAILURE\n");
-			self.do_transport = false;
+			self.do_transport = FALSE;
 			self.entities_in_volume = 0;
 			return;		// Missi: Someone left the volume (2026.11.5)
 		}
 
 		//dprint("SUCCESS\n");
 
-		timeperiod_change(self.target_bspnum);
+		trigger_timetravel_restore_touch();
 
 		if (!(self.spawnflags & SPAWNFLAG_NO_WARP_EFFECT))
 		{
@@ -623,13 +634,7 @@ void() trigger_timetravel_touch =
 			multicast(org, MULTICAST_PVS);
 		}
 
-		self.do_transport = false;
-		self.entities_in_volume = 0;
-
-		self.touch = SUB_Null;
-		self.think = trigger_timetravel_restore_touch;
-
-		self.nextthink = time + self.wait;
+		timeperiod_change(self.target_bspnum);
 	}
 	else
 	{
@@ -642,11 +647,16 @@ void() trigger_timetravel_touch =
 			case "grenade":
 			case "hook":
 			{
-				for (self.transport_idx = 0; self.total_transport_ents[self.transport_idx] != world; self.transport_idx++)
-					;
+				for (i = 0; i < 256; i++)
+				{
+					if (!self.total_transport_ents[i])
+					{
+						self.total_transport_ents[i] = other;
+						break;
+					}
+				}
 
-				self.total_transport_ents[self.transport_idx] = other;
-				self.entities_in_volume = self.transport_idx;
+				self.entities_in_volume++;
 			}
 		}
 
@@ -656,6 +666,7 @@ void() trigger_timetravel_touch =
 			sound (other, CHAN_BODY, "misc/talk.wav", 1, ATTN_NORM);
 		}
 
+		self.think = trigger_timetravel_think;
 		self.nextthink = time;
 
 		//dprint ("transport time: ");
@@ -682,7 +693,7 @@ void() trigger_timetravel =
 {
 	InitTrigger ();
 
-	self.do_transport = false;
+	self.do_transport = FALSE;
 	self.entities_in_volume = FALSE;
 
 	if (!self.target_bspnum)
@@ -695,7 +706,6 @@ void() trigger_timetravel =
 		self.delay = 5;
 
 	self.touch = trigger_timetravel_touch;
-	self.think = trigger_timetravel_think;
 };
 #endif
 
