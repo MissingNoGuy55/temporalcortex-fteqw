@@ -7176,6 +7176,26 @@ void QCBUILTIN PF_updatethinkfunction(pubprogfuncs_t *prinst, struct globalvars_
 		}
 	}
 }
+
+void QCBUILTIN PF_timeperiodexists(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+{
+	wedict_t *ed = G_WEDICT(prinst, OFS_PARM0);
+	func_t fnc = G_FUNCTION(OFS_PARM1);
+	float newtime = G_FLOAT(OFS_PARM2);
+	int i;
+
+	if (!ed || !fnc)
+		return;
+
+	for (i = 0; i < MAX_THINKFUNCS; i++)
+	{
+		if (ed->xv->thinkfuncs[i] == fnc)
+		{
+			ed->xv->thinkfuncs_times[i] = newtime;
+			break;
+		}
+	}
+}
 #endif
 
 //Vector functions

@@ -11905,7 +11905,7 @@ void SV_Prompt_Input(client_t *cl, usercmd_t *ucmd)
 static int current_sv_entity_count;
 
 // void(float timeperiod) timeperiod_change
-void QCBUILTIN PF_TimePeriod_Change(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+static void QCBUILTIN PF_TimePeriod_Change(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
 	short bspnum = (short)G_FLOAT(OFS_PARM0);
 	int i;
@@ -11922,7 +11922,7 @@ void QCBUILTIN PF_TimePeriod_Change(pubprogfuncs_t *prinst, struct globalvars_s 
 }
 
 // void(float timeperiod) timeperiod_change
-void QCBUILTIN PF_TimePeriod_Change_Ent(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+static void QCBUILTIN PF_TimePeriod_Change_Ent(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
 	edict_t* ent = G_EDICT(svprogfuncs, OFS_PARM0);
 	int bspnum = G_FLOAT(OFS_PARM1);
@@ -11941,17 +11941,17 @@ void QCBUILTIN PF_TimePeriod_Change_Ent(pubprogfuncs_t *prinst, struct globalvar
 	ent->xv->timeperiod = bspnum;
 }
 
-void QCBUILTIN PF_NumLoadedBSPs(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+static void QCBUILTIN PF_NumLoadedBSPs(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
 	G_FLOAT(OFS_RETURN) = tc_sv_loaded_bsps;
 }
 
-void QCBUILTIN PF_CurrentTimePeriod(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+static void QCBUILTIN PF_CurrentTimePeriod(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
 	G_FLOAT(OFS_RETURN) = tc_sv_current_bsp_index;
 }
 
-void QCBUILTIN PF_EntityTimePeriod(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+static void QCBUILTIN PF_EntityTimePeriod(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
 {
 	edict_t *edict;
 
@@ -11964,6 +11964,11 @@ void QCBUILTIN PF_EntityTimePeriod(pubprogfuncs_t *prinst, struct globalvars_s *
 	}
 
 	G_FLOAT(OFS_RETURN) = edict->bspnum;
+}
+
+static void QCBUILTIN PF_timeperiodexists(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+{
+	G_FLOAT(OFS_RETURN) = !!sv.world.worldmodel[(size_t)G_FLOAT(OFS_PARM1)];
 }
 #endif
 
@@ -13334,6 +13339,7 @@ static BuiltinList_t BuiltinList[] = {				//nq	qw		h2		ebfs
 	{"addthinkfunction",									PF_addthinkfunction,0,0,0,751,	"void(entity ent, void() func, float nextthink)", "Adds an extra think function to an entity, parsed entirely in C due to performance reasons."},
 	{"removethinkfunction",									PF_removethinkfunction,0,0,0,752,	"void(entity ent, void() func)", "Removes an extra think function from an entity. Note that the time for that think index is also set to 0."},
 	{"updatethinkfunction",									PF_updatethinkfunction,0,0,0,753,	"void(entity ent, void() func, float newtime)", "Updates a think function's next execution time. Basically a fancy self.nextthink for multiple think functions."},
+	{"timeperiodexists",									PF_timeperiodexists,0,0,0,754,	"float(float timeperiod)", "Checks if a BSP exists for a given time period. Valid values are 0=present, 1=past, 2=future"},
 #endif
 	{"getrmqeffectsversion",PF_Ignore,		0,		0,		0,		666,	"DEP float()" STUB},
 	//don't exceed sizeof(pr_builtin)/sizeof(pr_builtin[0]) (currently 1024) without modifing the size of pr_builtin

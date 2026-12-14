@@ -7701,7 +7701,10 @@ static struct {
 	{"getentitytimeperiod",		PF_CL_EntityTimePeriod,		748},
 	{"rotatequaternion",		PF_rotatequaternion,		749},
 	{"rotateaxisangle",			PF_rotateaxisangle,			750},
-	{"runthinkfunctions",		PF_Fixme,					751},
+	{"addthinkfunction",		PF_addthinkfunction,		751},
+	{"removethinkfunction",		PF_removethinkfunction,		752},
+	{"updatethinkfunction",		PF_updatethinkfunction,		753},
+	{"timeperiodexists",		PF_CL_timeperiodexists,		754},
 #endif
 
 	{"gp_getlayout",			PF_cl_gp_getbuttontype,		0}, // #0 float(float devid) gp_getbuttontype
@@ -10251,6 +10254,12 @@ void QCBUILTIN PF_CL_EntityTimePeriod (pubprogfuncs_t *prinst, struct globalvars
 	}
 
 	G_FLOAT(OFS_RETURN) = G_EDICT(prinst, OFS_PARM0)->bspnum;
+}
+
+//float (float timeperiod) timeperiodexists;
+void QCBUILTIN PF_CL_timeperiodexists(pubprogfuncs_t *prinst, struct globalvars_s *pr_globals)
+{
+	G_FLOAT(OFS_RETURN) = !!cl.worldmodel[(size_t)G_FLOAT(OFS_PARM1)];
 }
 #endif
 
