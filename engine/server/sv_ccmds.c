@@ -3746,7 +3746,9 @@ void SV_Download_f (void)
 }
 #ifdef TEMPORALCORTEX
 
+#ifdef Q2SERVER
 #define Q2EDICT_NUM(i) (q2edict_t*)((char *)ge->edicts+i*ge->edict_size)
+#endif
 
 void SV_ChangeTimePeriod(short bspindex)
 {
@@ -3872,25 +3874,22 @@ void SV_ChangeTimePeriod_SaveGame(short bspindex)
 
 void SV_ChangeTimePeriod_f(void)
 {
-	const char *arg = Cmd_Argv(1);
-	const char *arg2 = Cmd_Argv(2);
-	int i, bspnum, pnum;
-	char printstring[256];
+	const char *arg;
+	int i, bspnum;
+	char printstring[128];
 	const char *timeperiod;
 	const char* timeperiod_suffix;
 	trace_t tr;
 	cvar_t *cvar;
 	qboolean stuck = false;
 
-	if (!arg || !arg2)
+	if (!(arg = Cmd_Argv(1)))
 	{
 		Con_Printf("changetimeperiod usage: \"changetimeperiod [time period index] (0=present, 1=past, 2=future) [optional player index]\"\n");
 		return;
 	}
 
-	bspnum = Q_atoi(arg);
-
-	if (bspnum == tc_sv_current_bsp_index)
+	if ((bspnum = Q_atoi(arg)) == tc_sv_current_bsp_index)
 		return;
 
 	if (bspnum < TIME_PERIOD_PRESENT || bspnum >= MAX_TIME_PERIODS)
@@ -3899,18 +3898,13 @@ void SV_ChangeTimePeriod_f(void)
 		return;
 	}
 
-	cvar = Cvar_Get("tc_sv_allow_host_time_travel", "1", 0, "Allows the host in multiplayer to utilize time travel, taking other players with them.");
-
-	if (!cvar)
+	if ((cvar = Cvar_Get("tc_sv_allow_host_time_travel", "1", 0, "Allows the host in multiplayer to utilize time travel, taking other players with them.")) == NULL)
 		return;
-
-	if (arg2)
-		pnum = Q_atoi(arg2);
-	else
-		pnum = 0;
 
 	if (cvar->ival < 1 && svs.allocated_client_slots > 1)
 	{
+		int pnum = Q_atoi(Cmd_Argv(2));
+
 		Con_Printf (CON_WARNING "Player %i (\"%s\") attempted to change the time period!\n", pnum+1, svs.clients[pnum].name);
 		return;
 	}
@@ -3967,6 +3961,9 @@ void SV_ChangeTimePeriod_f(void)
 	{
 		client_t* client = &svs.clients[i];
 
+		if (!client->edict)
+			break;
+
 		switch(svs.gametype)
 		{
 			case GT_PROGS:
@@ -3995,12 +3992,11 @@ void SV_ChangeTimePeriod_f(void)
 #ifdef Q2SERVER
 			case GT_QUAKE2:
 			{
-				q2edict_t* clientedict = client->q2edict;
+				q2edict_t* clientedict;
 				unsigned int viewcontents;
 				int area, cluster;
 
-
-				if (!clientedict)
+				if ((clientedict = client->q2edict) == NULL)
 					break;
 
 				sv.world.worldmodel[bspnum]->funcs.InfoForPoint (sv.world.worldmodel[bspnum], clientedict->s.origin, &area, &cluster, &viewcontents);
@@ -4021,11 +4017,11 @@ void SV_ChangeTimePeriod_f(void)
 #ifdef Q3SERVER
 			case GT_QUAKE3:
 			{
-				q3client_frame_t *frame = (q3client_frame_t*)client->frameunion.q3frames;
+				q3client_frame_t *frame;
 				unsigned int viewcontents;
 				int area, cluster;
 
-				if (!frame)
+				if ((frame = (q3client_frame_t*)client->frameunion.q3frames) == NULL)
 					break;
 
 				sv.world.worldmodel[bspnum]->funcs.InfoForPoint (sv.world.worldmodel[bspnum], frame->ps.origin, &area, &cluster, &viewcontents);
