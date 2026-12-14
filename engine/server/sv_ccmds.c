@@ -4047,11 +4047,15 @@ void SV_ChangeTimePeriod_f(void)
 	if (stuck)
 	{
 		for (i = 0; i < svs.allocated_client_slots; i++)
+		{
+			if (!svs.clients[i].edict)
+				break;
 #ifdef HAVE_CLIENT
 			SCR_CenterPrint(i, printstring, true);
 #elif defined(HAVE_SERVER)
 			Con_Printf(printstring);
 #endif
+		}
 
 		return;
 	}
