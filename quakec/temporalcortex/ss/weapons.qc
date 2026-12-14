@@ -368,13 +368,13 @@ void() bullet_fx_transmit =
 		}
 	}
 
-	addthinkfunction(self, bullet_fx_transmit, time);
+	updatethinkfunction(self, bullet_fx_transmit, time);
 };
 
 void() transmit_bullet =
 {
 	self.SendFlags |= (SENDFLAG_ORIGIN | SENDFLAG_ANGLES | SENDFLAG_VELOCITY);
-	addthinkfunction(self, transmit_bullet, time);
+	updatethinkfunction(self, transmit_bullet, time);
 };
 
 void() bullet_think =
@@ -962,6 +962,12 @@ float(entity toplayer, float fl) SendBullet =
 		WriteChar (MSG_ENTITY, self.velocity_y * (128/65535));
 		WriteChar (MSG_ENTITY, self.velocity_z * (128/65535));
 	}
+	if (fl & SENDFLAG_AVELOCITY)
+	{
+		WriteChar (MSG_ENTITY, self.avelocity_x * (128/360));
+		WriteChar (MSG_ENTITY, self.avelocity_y * (128/360));
+		WriteChar (MSG_ENTITY, self.avelocity_z * (128/360));
+	}
 	if (fl & SENDFLAG_MODELINDEX)
 	{
 		WriteShort (MSG_ENTITY, self.modelindex);
@@ -982,9 +988,9 @@ float(entity toplayer, float fl) SendGrenade =
 
 	if (fl & SENDFLAG_ORIGIN)
 	{
-		WriteCoord (MSG_ENTITY, self.origin_x);
-		WriteCoord (MSG_ENTITY, self.origin_y);
-		WriteCoord (MSG_ENTITY, self.origin_z);
+		WriteCoord (MSG_ENTITY, self.source_x);
+		WriteCoord (MSG_ENTITY, self.source_y);
+		WriteCoord (MSG_ENTITY, self.source_z);
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
@@ -1042,23 +1048,8 @@ float(entity toplayer, float fl) SendGrenade =
 		WriteCoord (MSG_ENTITY, self.avelocity_z);
 	}
 
-	if (fl & SENDFLAG_MODEL)
-		WriteString (MSG_ENTITY, self.model);
 	if (fl & SENDFLAG_MODELINDEX)
 		WriteLong (MSG_ENTITY, self.modelindex);
-
-	if (fl & SENDFLAG_MINS)
-	{
-		WriteCoord (MSG_ENTITY, self.mins_x);
-		WriteCoord (MSG_ENTITY, self.mins_y);
-		WriteCoord (MSG_ENTITY, self.mins_z);
-	}
-	if (fl & SENDFLAG_MAXS)
-	{
-		WriteCoord (MSG_ENTITY, self.maxs_x);
-		WriteCoord (MSG_ENTITY, self.maxs_y);
-		WriteCoord (MSG_ENTITY, self.maxs_z);
-	}
 
 	WriteEntity(MSG_ENTITY, o);
 
@@ -1517,8 +1508,9 @@ void() GrenadeThink =
 #ifdef TEMPORALCORTEX
 void() TransmitGrenade =
 {
-	self.SendFlags |= SENDFLAG_ORIGIN | SENDFLAG_ANGLES;
-	addthinkfunction(self, TransmitGrenade, time);
+	self.source = self.origin;
+	self.SendFlags |= (SENDFLAG_ORIGIN | SENDFLAG_ANGLES);
+	updatethinkfunction(self, TransmitGrenade, time);
 };
 
 /*

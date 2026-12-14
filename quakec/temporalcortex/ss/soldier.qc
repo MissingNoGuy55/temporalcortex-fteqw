@@ -350,6 +350,12 @@ void() army_fire_grenadier =
 	missile.nextthink = time + 2.5;
 	missile.think = SoldierGrenadierGrenadeExplode;
 
+	missile.source = self.origin;
+	missile.SendEntity = SendGrenade;
+	missile.SendFlags = FULLSEND;
+
+	//addthinkfunction(missile, TransmitGrenade, time);
+
 	setmodel (missile, "progs/grenade.mdl");
 	setsize (missile, '0 0 0', '0 0 0');
 	setorigin (missile, self.origin);

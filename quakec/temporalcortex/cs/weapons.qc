@@ -134,6 +134,12 @@ nonstatic void(float isnew) ParseBulletClass =
 		self.velocity_y = readchar() * (65535/128);
 		self.velocity_z = readchar() * (65535/128);
 	}
+	if (fl & SENDFLAG_AVELOCITY)
+	{
+		self.avelocity_x = readchar() * (360/128);
+		self.avelocity_y = readchar() * (360/128);
+		self.avelocity_z = readchar() * (360/128);
+	}
 	if (fl & SENDFLAG_MODELINDEX)
 	{
 		setmodelindex(self, readshort());
@@ -273,6 +279,8 @@ nonstatic void(float isnew) ParseGrapplingHookClass =
 
 float() GrenadeProject =
 {
+	self.origin = self.source + self.velocity * (time - self.starttime);
+
 	return PREDRAW_AUTOADD;
 };
 
@@ -284,11 +292,13 @@ nonstatic void(float isnew) ParseGrenadeClass =
 
 	fl = readlong();
 
+	self.starttime = time;
+
 	if (fl & SENDFLAG_ORIGIN)
 	{
-		self.origin_x = readcoord();
-		self.origin_y = readcoord();
-		self.origin_z = readcoord();
+		self.source_x = readcoord();
+		self.source_y = readcoord();
+		self.source_z = readcoord();
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{

@@ -369,6 +369,7 @@ void() tracktrain_next;
 const float SF_TRACKTRAIN_NO_PITCH = 1;
 const float SF_TRACKTRAIN_FIXED_ORIENTATION = 2;
 const float SF_TRACKTRAIN_UNBLOCKABLE = 4;
+const float SF_TRACKTRAIN_DONT_TRANSMIT = 8;
 
 .vector goalangle;
 .float wheels;
@@ -479,7 +480,22 @@ void() tracktrain_next =
 
 void() TransmitPlat =
 {
-	self.SendFlags |= (SENDFLAG_ORIGIN | SENDFLAG_ANGLES | SENDFLAG_VELOCITY);
+	if (self.oldorigin != self.origin)
+	{
+		self.SendFlags |= SENDFLAG_ORIGIN;
+		self.oldorigin = self.origin;
+	}
+	if (self.oldangles != self.angles)
+	{
+		self.SendFlags |= SENDFLAG_ANGLES;
+		self.oldangles = self.angles;
+	}
+	if (self.oldvel != self.velocity)
+	{
+		self.SendFlags |= SENDFLAG_VELOCITY;
+		self.oldvel = self.velocity;
+	}
+
 	updatethinkfunction (self, TransmitPlat, time + frametime);
 };
 
@@ -519,6 +535,7 @@ float(entity toplayer, float fl) SendPlat =
 	WriteByte (MSG_ENTITY, CLASS_PLAT);
 	WriteLong (MSG_ENTITY, fl);
 	WriteByte (MSG_ENTITY, self.spawnflags & SF_TRACKTRAIN_NO_PITCH);
+	WriteByte (MSG_ENTITY, self.spawnflags & SF_TRACKTRAIN_FIXED_ORIENTATION);
 
 	if (fl & SENDFLAG_ORIGIN)
 	{
@@ -528,9 +545,7 @@ float(entity toplayer, float fl) SendPlat =
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
-		if (!(self.spawnflags & SF_TRACKTRAIN_NO_PITCH))
-			WriteChar (MSG_ENTITY, self.angles_x * (128/360));
-
+		WriteChar (MSG_ENTITY, self.angles_x * (128/360));
 		WriteChar (MSG_ENTITY, self.angles_y * (128/360));
 		WriteChar (MSG_ENTITY, self.angles_z * (128/360));
 	}
@@ -547,7 +562,7 @@ float(entity toplayer, float fl) SendPlat =
 	return TRUE;
 };
 
-/*QUAKED func_tracktrain (0.0 0.5 0.8) ? no_pitch fixed_orientation unblockable
+/*QUAKED func_tracktrain (0.0 0.5 0.8) ? no_pitch fixed_orientation unblockable dont_transmit
 {
 choice "sounds"
  (
@@ -601,11 +616,16 @@ void() func_tracktrain =
 
 	self.source = self.origin;
 	self.starttime = self.ltime;
-	self.SendEntity = SendPlat;
-	self.SendFlags = FULLSEND;
+
+	if (!(self.spawnflags & SF_TRACKTRAIN_DONT_TRANSMIT))
+	{
+		self.SendEntity = SendPlat;
+		self.SendFlags = FULLSEND;
+
+		addthinkfunction (self, TransmitPlat, time + frametime);
+	}
 
 	addthinkfunction (self, tracktrain_adjust_angle, time + frametime);
-	addthinkfunction (self, TransmitPlat, time + frametime);
 };
 
 /*QUAKED path_track (1 0.5 0) (-8 -8 -8) (8 8 8)
