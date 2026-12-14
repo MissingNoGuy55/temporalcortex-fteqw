@@ -467,7 +467,7 @@ nonstatic void(float isnew) ParsePlayer =
 #ifdef TEMPORALCORTEX
 	if (fl & SENDFLAG_MODELINDEX)
 	{
-		self.modelindex = readbyte();
+		self.modelindex = readshort();
 	}
 
 	//note: this could/should be compressed. this original code predated SendFlags.

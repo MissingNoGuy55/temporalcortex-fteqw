@@ -586,7 +586,7 @@ float(entity to, float fl) SendPlayer =
 	WriteLong(MSG_ENTITY, fl);
 
 	if (fl & SENDFLAG_MODELINDEX)
-		WriteByte(MSG_ENTITY, self.modelindex);
+		WriteShort(MSG_ENTITY, self.modelindex);
 
 	if (fl & SENDFLAG_ANGLES)
 	{
