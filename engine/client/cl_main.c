@@ -6623,7 +6623,8 @@ void CL_Init (void)
 
 #ifdef TEMPORALCORTEX
 	Cmd_AddCommand ("bot", NULL);
-	#endif
+	Cmd_AddCommand ("explode", NULL);
+#endif
 
 	Cmd_AddCommand ("noclip", NULL);
 	Cmd_AddCommand ("6dof", NULL);

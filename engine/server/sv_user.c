@@ -4953,6 +4953,49 @@ void SV_Kill_f (void)
 		PR_ExecuteProgram (svprogfuncs, pr_global_struct->ClientKill);
 }
 
+#ifdef TEMPORALCORTEX
+void SV_Explode_f (void)
+{
+	func_t fnc;
+	float floodtime;
+
+	if (!sv_player)
+		return;
+
+	fnc = PR_FindFunction(svprogfuncs, "GibPlayer", PR_ANY);
+
+	if (!fnc)
+		return;
+
+	if (sv_player->v->health <= 0)
+	{
+		SV_ClientTPrintf (host_client, PRINT_HIGH, "Can't suicide -- Already dead\n");
+		return;
+	}
+
+	if (sv_floodprotect_suicide.value)
+	{
+		if ((floodtime = SV_CheckFloodProt(host_client)))
+		{
+			SV_ClientPrintf (host_client, PRINT_HIGH, "You can't suicide for %i seconds\n", (int)floodtime);
+			return;
+		}
+		SV_PushFloodProt(host_client);
+	}
+
+	sv_player->v->health = -9999;
+	sv_player->v->deadflag = 2;		// Missi: DEAD_DEAD (2026.12.14)
+	sv_player->v->modelindex = 0;
+
+	pr_global_struct->self = EDICT_TO_PROG(svprogfuncs, sv_player);
+	pr_global_struct->time = sv.world.physicstime;
+	PR_ExecuteProgram(svprogfuncs, fnc);
+
+	sv_player->v->takedamage = DAMAGE_NO;
+	sv_player->v->touch = 0;
+}
+#endif
+
 /*
 ==================
 SV_TogglePause
@@ -6949,6 +6992,7 @@ void SV_UserMVDInfo_f (void);
 #ifdef TEMPORALCORTEX
 void SV_ChangeTimePeriod_f(void);
 void SV_Bot_f(void);
+void SV_Explode_f(void);
 #endif
 
 typedef struct
@@ -7053,6 +7097,7 @@ ucmd_t ucmds[] =
 #ifdef TEMPORALCORTEX
 	{"changetimeperiod", SV_ChangeTimePeriod_f},
 	{"bot", SV_Bot_f},
+	{"explode", SV_Explode_f},
 #endif
 
 	{NULL, NULL}
@@ -7167,6 +7212,7 @@ ucmd_t nqucmds[] =
 #ifdef TEMPORALCORTEX
 	{"changetimeperiod", SV_ChangeTimePeriod_f},
 	{"bot", SV_Bot_f},
+	{"explode", SV_Explode_f},
 #endif
 
 	{NULL, NULL}
