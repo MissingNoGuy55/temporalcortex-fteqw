@@ -2722,10 +2722,11 @@ trace_t World_Move (world_t *w, vec3_t start, vec3_t mins, vec3_t maxs, vec3_t e
 #ifdef HAVE_LEGACY
 	if ((type&MOVE_WORLDONLY) == MOVE_WORLDONLY)
 	{	//for compat with DP
-		wedict_t *other = w->edicts;
 #ifdef TEMPORALCORTEX
+		wedict_t *other = worldent;
 		return World_ClipMoveToEntity (w, other, other->v->origin, other->v->angles, start, mins, maxs, end, hullnum, type & MOVE_HITMODEL, clip.capsule, clip.hitcontentsmask, timeperiod);
 #else
+		wedict_t *other = w->edicts;
 		return World_ClipMoveToEntity (w, other, other->v->origin, other->v->angles, start, mins, maxs, end, hullnum, type & MOVE_HITMODEL, clip.capsule, clip.hitcontentsmask);
 #endif
 	}
@@ -2733,7 +2734,7 @@ trace_t World_Move (world_t *w, vec3_t start, vec3_t mins, vec3_t maxs, vec3_t e
 
 // clip to world
 #ifdef TEMPORALCORTEX
-	clip.trace = World_ClipMoveToEntity (w, worldent, w->edicts->v->origin, w->edicts->v->angles, start, mins, maxs, end, hullnum, false, clip.capsule, clip.hitcontentsmask, timeperiod);
+	clip.trace = World_ClipMoveToEntity (w, worldent, worldent->v->origin, worldent->v->angles, start, mins, maxs, end, hullnum, false, clip.capsule, clip.hitcontentsmask, timeperiod);
 #else
 	clip.trace = World_ClipMoveToEntity (w, w->edicts, w->edicts->v->origin, w->edicts->v->angles, start, mins, maxs, end, hullnum, false, clip.capsule, clip.hitcontentsmask);
 #endif
