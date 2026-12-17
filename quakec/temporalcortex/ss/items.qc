@@ -1700,12 +1700,12 @@ void() item_artifact_mdma =
 {
 	self.touch = powerup_touch;
 
-	precache_model ("progs/quaddama.mdl");
+	precache_model ("progs/items/mdma.mdl");
 	precache_sound ("items/protect.wav");
 	precache_sound ("items/damage2.wav");
 	precache_sound ("items/damage3.wav");
 	self.noise = "items/damage.wav";
-	setmodel (self, "progs/quaddama.mdl");
+	setmodel (self, "progs/items/mdma.mdl");
 	self.netname = "3,4-Methylenedioxymethamphetamine";
 	self.items2 = IT2_MDMA;
 	setsize (self, '-16 -16 -24', '16 16 32');

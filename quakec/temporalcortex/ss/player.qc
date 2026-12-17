@@ -98,6 +98,23 @@ void()	player_stand1 =[	$axstnd1,	player_stand1	]
 		return;
 	}
 
+#ifdef TEMPORALCORTEX
+	if (self.tc_currentweapon)
+	{
+		if (stringpool_get_string(self.tc_currentweapon.classname) == "weapon_axe")
+		{
+			if (self.walkframe >= 12)
+				self.walkframe = 0;
+			self.frame = $axstnd1 + self.walkframe;
+		}
+		else
+		{
+			if (self.walkframe >= 5)
+				self.walkframe = 0;
+			self.frame = $stand1 + self.walkframe;
+		}
+	}
+#else
 	if (self.weapon == IT_AXE)
 	{
 		if (self.walkframe >= 12)
@@ -110,6 +127,8 @@ void()	player_stand1 =[	$axstnd1,	player_stand1	]
 			self.walkframe = 0;
 		self.frame = $stand1 + self.walkframe;
 	}
+#endif
+
 	self.walkframe = self.walkframe + 1;	
 };
 
@@ -123,6 +142,23 @@ void()	player_run =[	$rockrun1,	player_run	]
 		return;
 	}
 
+#ifdef TEMPORALCORTEX
+	if (self.tc_currentweapon)
+	{
+		if (stringpool_get_string(self.tc_currentweapon.classname) == "weapon_axe")
+		{
+			if (self.walkframe == 6)
+				self.walkframe = 0;
+			self.frame = $axrun1 + self.walkframe;
+		}
+		else
+		{
+			if (self.walkframe == 6)
+				self.walkframe = 0;
+			self.frame = self.frame + self.walkframe;
+		}
+	}
+#else
 	if (self.weapon == IT_AXE)
 	{
 		if (self.walkframe == 6)
@@ -135,6 +171,8 @@ void()	player_run =[	$rockrun1,	player_run	]
 			self.walkframe = 0;
 		self.frame = self.frame + self.walkframe;
 	}
+#endif
+
 	self.walkframe = self.walkframe + 1;
 };
 

@@ -889,20 +889,20 @@ float(entity toplayer, float fl) SendWeapon =
 	}
 	if (fl & SENDFLAG_ANGLES)
 	{
-		WriteChar (MSG_ENTITY, self.angles_x * (256/360));
-		WriteChar (MSG_ENTITY, self.angles_y * (256/360));
+		WriteByte (MSG_ENTITY, self.angles_x * (32/360));
+		WriteByte (MSG_ENTITY, self.angles_y * (32/360));
 	}
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		WriteChar (MSG_ENTITY, self.velocity_x * (128/65535));
-		WriteChar (MSG_ENTITY, self.velocity_y * (128/65535));
-		WriteChar (MSG_ENTITY, self.velocity_z * (128/65535));
+		WriteByte (MSG_ENTITY, self.velocity_x * (32/65535));
+		WriteByte (MSG_ENTITY, self.velocity_y * (32/65535));
+		WriteByte (MSG_ENTITY, self.velocity_z * (32/65535));
 	}
 	if (fl & SENDFLAG_AVELOCITY)
 	{
-		WriteChar (MSG_ENTITY, self.avelocity_x * (256/360));
-		WriteChar (MSG_ENTITY, self.avelocity_y * (256/360));
-		WriteChar (MSG_ENTITY, self.avelocity_z * (256/360));
+		WriteByte (MSG_ENTITY, self.avelocity_x * (32/360));
+		WriteByte (MSG_ENTITY, self.avelocity_y * (32/360));
+		WriteByte (MSG_ENTITY, self.avelocity_z * (32/360));
 	}
 	if (fl & SENDFLAG_MINS)
 	{

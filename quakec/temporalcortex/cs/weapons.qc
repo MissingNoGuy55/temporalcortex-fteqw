@@ -170,22 +170,22 @@ nonstatic void(float isnew) ParseWeaponClass =
 
 	if (fl & SENDFLAG_ANGLES)
 	{
-		self.angles_x = readchar()*(360/256);
-		self.angles_y = readchar()*(360/256);
+		self.angles_x = readbyte()*(360/32);
+		self.angles_y = readbyte()*(360/32);
 		self.angles_z = 0;
 	}
 
 	if (fl & SENDFLAG_VELOCITY)
 	{
-		self.velocity_x = readchar()*(65535/128);
-		self.velocity_y = readchar()*(65535/128);
-		self.velocity_z = readchar()*(65535/128);
+		self.velocity_x = readbyte()*(65535/32);
+		self.velocity_y = readbyte()*(65535/32);
+		self.velocity_z = readbyte()*(65535/32);
 	}
 	if (fl & SENDFLAG_AVELOCITY)
 	{
-		self.avelocity_x = readchar()*(360/256);
-		self.avelocity_y = readchar()*(360/256);
-		self.avelocity_z = readchar()*(360/256);
+		self.avelocity_x = readbyte()*(360/32);
+		self.avelocity_y = readbyte()*(360/32);
+		self.avelocity_z = readbyte()*(360/32);
 	}
 	if (fl & SENDFLAG_MINS)
 	{
