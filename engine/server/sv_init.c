@@ -2179,7 +2179,7 @@ MSV_OpenUserDatabase();
 //do this and get the precaches/start up the game
 #ifdef TEMPORALCORTEX
 	// Missi: Iterate through each time period (2025.9.20)
-	for ( t = 0, j = 0, o = 0; t < MAX_TIME_PERIODS; t++ )
+	for ( t = 0, o = 0; t < MAX_TIME_PERIODS; t++ )
 	{
 		if (!sv.world.worldmodel[t])
 		{
@@ -2221,25 +2221,9 @@ MSV_OpenUserDatabase();
 			break;
 #endif
 		}
-	}
-#ifdef Q2SERVER
-	// Missi: Iterate through each time period (2025.9.20)
-	// Missi: NOTE: Better to allocate by index considering
-	// how the edict list is initialized (2025.12.19)
-	if (svs.gametype == GT_QUAKE2)
-	{
-		for ( i = 0, j = 0; i < MAX_TIME_PERIODS; i++ )
-		{
-			if (!sv.world.worldmodel[i])
-			{
-				j++;
-				continue;
-			}
 
-			sv.world.world_indices[i] = i-j;
-		}
+		sv.world.world_indices[t] = t-o;
 	}
-#endif
 #else
 	if (sv.world.worldmodel->entitiescrc)
 	{
